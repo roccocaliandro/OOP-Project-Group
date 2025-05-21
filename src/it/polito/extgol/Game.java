@@ -253,8 +253,10 @@ public class Game {
                 cell.setLifePoints(cell.getLifePoints() +2 );
                 break;
             case BLOOD_MOON:
+                // chiamare setMood per trasformare NAIVE/HEALER in VAMPIRE (per le coordinatr utilizzare getCoordinate )
                 break;
             case SANCTUARY:
+                // chiamare setMood per trsformare i VAMPIRE in NAIVE
                 break;
         }
     }
