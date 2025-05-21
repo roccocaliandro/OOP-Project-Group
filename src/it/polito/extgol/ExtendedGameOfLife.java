@@ -111,8 +111,25 @@ public class ExtendedGameOfLife {
      * @return          The same Game instance, now containing the extended generation history.
      */
     public Game run(Game game, int steps, Map<Integer, EventType> eventMap) {
-        // TODO: implement for R3
-        return null;
+
+        Generation current = game.getStart();
+        for(int i=0;i<steps;i++){
+            EventType event= eventMap.get(i);
+            if(event!=null){
+                for(Tile t: game.getBoard().getTiles() ){
+                    
+                    Cell c =t.getCell();
+                    if(c!= null){
+                        game.unrollEvent(event, c);
+
+                    }
+                }
+            }            
+
+            Generation next= evolve(current);
+            current=next;
+        }
+        return game;
     }
 
     /**
