@@ -115,6 +115,10 @@ public class Cell implements Evolvable, Interactable {
      */
     @Override
     public Boolean evolve(int aliveNeighbors) {
+        // Tile effect 
+        int modifier = tile.getLifePointModifier();
+        this.lifepoints += modifier;
+
         // Start by assuming the cell retains its current state
         Boolean willLive = this.isAlive;
 
@@ -132,6 +136,26 @@ public class Cell implements Evolvable, Interactable {
         }
         // Otherwise (2 or 3 neighbors on a live cell) nothing changes and willLive
         // remains true
+
+        // Update lifepoints conditions
+
+        // Only live cells
+        if (this.isAlive()){ 
+            // life situation
+            if (willLive){
+                this.lifepoints+=1;
+            // death situation
+            } else {
+                this.lifepoints-=1;
+            }
+            // rebirth situation
+        } else if (willLive){
+            this.lifepoints=0;
+        } 
+        // new life condition
+         if (this.lifepoints < 0) {
+            willLive = false;
+        }
 
         return willLive;
     }
@@ -258,8 +282,7 @@ public class Cell implements Evolvable, Interactable {
      * @return the number of life points the cell currently has
      */
     public int getLifePoints() {
-        // TODO Auto-generated method stub
-        return 0;
+        return this.lifepoints;
     }
 
     /**
@@ -268,7 +291,7 @@ public class Cell implements Evolvable, Interactable {
      * @param lifePoints the new number of life points to assign to the cell
      */
     public void setLifePoints(int lifePoints) {
-        // TODO Auto-generated method stub
+        this.lifepoints=lifePoints;
     }
 
     /**
