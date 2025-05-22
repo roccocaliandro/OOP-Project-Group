@@ -52,8 +52,14 @@ public class ExtendedGameOfLife {
 
             int aliveNeighbors = c.countAliveNeighbors();
             boolean nextState = c.evolve(aliveNeighbors);
+            if (nextState) {
+                c.setLifePoints(c.getLifePoints()+1);
+            } else {
+                 c.setLifePoints(c.getLifePoints()-1);
+            }
 
             nextStates.put(c, nextState);
+            
         }
 
         // Step 2: Instantiate the next Generation based on current
@@ -115,7 +121,7 @@ public class ExtendedGameOfLife {
         Generation current = game.getStart();
         for(int i=0;i<steps;i++){
             EventType event= eventMap.get(i);
-            if(event!=null){
+            if(event != null){
                 for(Tile t: game.getBoard().getTiles() ){
                     
                     Cell c =t.getCell();

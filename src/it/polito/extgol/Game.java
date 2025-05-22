@@ -253,11 +253,20 @@ public class Game {
                 cell.setLifePoints(cell.getLifePoints() +2 );
                 break;
             case BLOOD_MOON:
-                // chiamare setMood per trasformare NAIVE/HEALER in VAMPIRE (per le coordinatr utilizzare getCoordinate )
+                if (cell.getMood()==CellMood.VAMPIRE){
+                    
+                }
                 break;
             case SANCTUARY:
-                // chiamare setMood per trsformare i VAMPIRE in NAIVE
+                if(cell.getMood() == CellMood.HEALER )
+                    cell.setLifePoints(cell.getLifePoints()+1);
+                if (cell.getMood() == CellMood.VAMPIRE ){
+                    cell.setMood(CellMood.NAIVE);
+                }
+
                 break;
+            default:
+                throw new IllegalArgumentException("Unknown event type: " + event);
         }
     }
 
@@ -269,7 +278,14 @@ public class Game {
      * @param targetCoordinates the list of coordinates of cells to update
      */
     public void setMood(CellMood mood, List<Coord> targetCoordinates) {
-        // TODO: implement mood assignment for specified cells
+
+        for (Coord c : targetCoordinates){
+            c.
+            
+
+        }
+        
+        
     }
 
     /**
