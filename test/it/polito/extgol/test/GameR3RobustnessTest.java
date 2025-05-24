@@ -1,3 +1,4 @@
+package it.polito.extgol.test;
 import static it.polito.extgol.test.TestBranchUtils.assumeBranch;
 import static org.junit.Assert.*;
 import org.junit.Before;
