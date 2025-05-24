@@ -8,6 +8,8 @@ import jakarta.persistence.AttributeOverrides;
 import jakarta.persistence.Column;
 import jakarta.persistence.Embedded;
 import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
 import jakarta.persistence.FetchType;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
@@ -34,6 +36,7 @@ public class Cell implements Evolvable, Interactable {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
+    
     /**
      * In-memory coordinates, persisted as two columns cell_x and cell_y.
      */
@@ -52,6 +55,16 @@ public class Cell implements Evolvable, Interactable {
     @Column(name = "lifepoints", nullable = false)
     protected Integer lifepoints = 0;
 
+    /** Persisted cell type (default BASIC) */
+    @Enumerated(EnumType.STRING)
+    @Column(name = "cell_type", nullable = false)
+    protected CellType cellType = CellType.BASIC;
+
+    /** Persisted cell mood (default BASIC) */
+    @Enumerated(EnumType.STRING)
+    @Column(name = "cell_mood", nullable = false)
+    protected CellMood cellMood;
+
     /** Reference to the parent board (read-only). */
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "board_id", nullable = false, updatable = false)
@@ -69,6 +82,9 @@ public class Cell implements Evolvable, Interactable {
     /** Back-reference: Tile owns the foreign key mapping. */
     @OneToOne(mappedBy = "cell", fetch = FetchType.LAZY)
     protected Tile tile;
+
+    @Transient
+    protected boolean willBeVampire = false;
 
     /** Default constructor for JPA compliance. */
     public Cell() {
@@ -115,6 +131,11 @@ public class Cell implements Evolvable, Interactable {
      */
     @Override
     public Boolean evolve(int aliveNeighbors) {
+        // Change Mood 
+        if (willBeVampire) {
+            setMood(CellMood.VAMPIRE);
+            willBeVampire = false;
+        }
         // Tile effect 
         int modifier = tile.getLifePointModifier();
         this.lifepoints += modifier;
@@ -304,7 +325,29 @@ public class Cell implements Evolvable, Interactable {
      */
     @Override
     public void interact(Cell otherCell) {
-        // TODO Auto-generated method stub
+        // Works if both cells are alive
+        if (!(this.isAlive() && otherCell.isAlive()))
+            return;
+        CellMood thisMood = this.getMood();
+        CellMood otherMood = otherCell.getMood();
+        if (thisMood==CellMood.HEALER && otherMood==CellMood.NAIVE){
+            otherCell.setLifePoints(otherCell.getLifePoints() + 1);
+        } else if (thisMood==CellMood.HEALER && otherMood==CellMood.HEALER){}
+        else if (thisMood==CellMood.HEALER && otherMood==CellMood.VAMPIRE){
+            if (this.getLifePoints()>=0){
+                otherCell.setLifePoints(otherCell.getLifePoints() + 1);
+                this.setLifePoints(this.getLifePoints() - 1);
+            }
+        } else if (thisMood==CellMood.VAMPIRE && otherMood==CellMood.VAMPIRE){}
+        else if (thisMood==CellMood.VAMPIRE && otherMood==CellMood.NAIVE){
+            if (this.getLifePoints()>=0){
+                this.setLifePoints(this.getLifePoints() + 1);
+                otherCell.setLifePoints(otherCell.getLifePoints() - 1);
+                otherCell.willBeVampire=true;
+                // strange, it asks to be effective later...
+                otherCell.setMood(CellMood.VAMPIRE); 
+            }
+        } else if (thisMood==CellMood.NAIVE && otherMood==CellMood.NAIVE){}
     }
 
     /**
@@ -313,7 +356,7 @@ public class Cell implements Evolvable, Interactable {
      * @param t the CellType to set (e.g., BASIC, HIGHLANDER, LONER, SOCIAL)
      */
     public void setType(CellType t) {
-        // TODO Auto-generated method stub
+        this.cellType=t;
     }
 
     /**
@@ -322,7 +365,7 @@ public class Cell implements Evolvable, Interactable {
      * @param mood the CellMood to assign (NAIVE, HEALER, or VAMPIRE)
      */
     public void setMood(CellMood mood) {
-        // TODO Auto-generated method stub
+        this.cellMood=mood;
     }
 
     /**
@@ -331,8 +374,7 @@ public class Cell implements Evolvable, Interactable {
      * @return the CellMood representing the cell’s interaction style
      */
     public CellMood getMood() {
-        // TODO Auto-generated method stub
-        return null;
+        return this.cellMood;
     }
 
 }
