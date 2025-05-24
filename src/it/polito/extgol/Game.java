@@ -239,8 +239,9 @@ public class Game {
      *
      * @param event the EventType to apply
      * @param cell  the Cell instance to which the event should be applied
+     * 
      */
-    public void unrollEvent(EventType event, Cell cell) {
+    public void unrollEvent(EventType event, Cell cell)  {
         
         switch(event){
             case CATACLYSM:
@@ -254,19 +255,23 @@ public class Game {
                 break;
             case BLOOD_MOON:
                 if (cell.getMood()==CellMood.VAMPIRE){
-                    
+
+                    cell.interact(cell); // attiva il morso (da vedere implementazione del morso)
+
                 }
                 break;
             case SANCTUARY:
                 if(cell.getMood() == CellMood.HEALER )
                     cell.setLifePoints(cell.getLifePoints()+1);
                 if (cell.getMood() == CellMood.VAMPIRE ){
-                    cell.setMood(CellMood.NAIVE);
+                    //cell.setMood(CellMood.NAIVE);
+                    setMood(CellMood.NAIVE, (List<Coord>) cell.getCoordinates());
                 }
 
                 break;
             default:
-                throw new IllegalArgumentException("Unknown event type: " + event);
+                //throw new ExtendedGameOfLifeException("Unknown event type: " + event);
+            
         }
     }
 
@@ -276,13 +281,22 @@ public class Game {
      *
      * @param mood              the CellMood to assign (NAIVE, HEALER, or VAMPIRE)
      * @param targetCoordinates the list of coordinates of cells to update
+     * 
      */
     public void setMood(CellMood mood, List<Coord> targetCoordinates) {
 
-        for (Coord c : targetCoordinates){
-            c.
-            
-
+        for (Coord coord : targetCoordinates){
+            Tile tile = board.getTile(coord);
+            if (tile != null) {
+                Cell cell = tile.getCell();
+                if (cell != null) {
+                    cell.setMood(mood);
+                } else {
+                    //throw new ExtendedGameOfLifeException("No cell found at " + coord + " to set mood " + mood);
+                }
+            } else {
+                //throw new ExtendedGameOfLifeException("No tile found at " + coord + " to set mood " + mood);
+            }
         }
         
         

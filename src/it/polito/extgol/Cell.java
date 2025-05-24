@@ -267,8 +267,19 @@ public class Cell implements Evolvable, Interactable {
      * @param lifePoints the new number of life points to assign to the cell
      */
     public void setLifePoints(int lifePoints) {
-        lifepoints= lifePoints;
-    }
+        if (lifePoints >= 0) {
+            isAlive = true; // viva
+            lifepoints= lifePoints;
+        } else if (lifepoints ==-1){
+            isAlive = false; 
+        }
+        else {
+            lifepoints = -1;
+            isAlive = false;
+        }
+        }
+        
+    
 
     /**
      * Implements the interact() method of Interactable to

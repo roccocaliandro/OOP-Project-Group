@@ -115,8 +115,9 @@ public class ExtendedGameOfLife {
      * @param eventMap  A map from generation index (0-based) to the EventType to trigger;
      *                  if a step is not present in the map, no event is applied that step.
      * @return          The same Game instance, now containing the extended generation history.
+     *  
      */
-    public Game run(Game game, int steps, Map<Integer, EventType> eventMap) {
+    public Game run(Game game, int steps, Map<Integer, EventType> eventMap)  {
 
         Generation current = game.getStart();
         for(int i=0;i<steps;i++){
@@ -125,12 +126,12 @@ public class ExtendedGameOfLife {
                 for(Tile t: game.getBoard().getTiles() ){
                     
                     Cell c =t.getCell();
-                    if(c!= null){
+                    if(c!= null && c.isAlive()) {
                         game.unrollEvent(event, c);
 
                     }
                 }
-            }            
+            }  else { } // no event to apply at this step          
 
             Generation next= evolve(current);
             current=next;
