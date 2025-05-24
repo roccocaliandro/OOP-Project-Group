@@ -344,8 +344,6 @@ public class Cell implements Evolvable, Interactable {
                 this.setLifePoints(this.getLifePoints() + 1);
                 otherCell.setLifePoints(otherCell.getLifePoints() - 1);
                 otherCell.willBeVampire=true;
-                // strange, it asks to be effective later...
-                otherCell.setMood(CellMood.VAMPIRE); 
             }
         } else if (thisMood==CellMood.NAIVE && otherMood==CellMood.NAIVE){}
     }
