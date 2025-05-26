@@ -205,8 +205,7 @@ public class Tile implements Interactable {
 
     @Override
     public void interact(Cell other) {
-        // TODO Auto-generated method stub
-        throw new UnsupportedOperationException("Unimplemented method 'interact'");
+        
     }
 
 }

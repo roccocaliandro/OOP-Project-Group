@@ -316,8 +316,12 @@ public class Generation {
      *         = dead)
      */
     public Map<Cell, Boolean> getCellAlivenessStates() {
-        // TODO: create aliveness states getter
-        return null;
+        return cellAlivenessStates.entrySet()
+            .stream()
+            .collect(Collectors.toMap(
+                Map.Entry::getKey,   // Cell
+                Map.Entry::getValue  // Boolean
+            ));
     }
 
     /**
@@ -328,8 +332,11 @@ public class Generation {
      * @throws UnsupportedOperationException until implemented
      */
     public Map<Cell, CellMood> getMoodStates() {
-        // TODO: create mood states getter
-        return null;
+        return cellAlivenessStates.keySet().stream()
+            .collect(Collectors.toUnmodifiableMap(
+                cell -> cell,
+                cell -> cell.getMood()
+            ));
     }
 
     /**

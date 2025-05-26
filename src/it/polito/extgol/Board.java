@@ -231,23 +231,46 @@ public class Board {
      * @return a multi-line String representing the board, where each line corresponds to a row (y-coordinate)
      */
     public String visualize(Generation generation) {
-        Set<Coord> alive = generation.getAliveCells().stream()
-            .map(Cell::getCoordinates)
-            .collect(Collectors.toSet());
-    
-        StringBuilder sb = new StringBuilder();
-        for (int y = 0; y < height; y++) {
-            for (int x = 0; x < width; x++) {
-                sb.append(alive.contains(new Coord(x, y)) ? 'C' : '0');
-            }
-            //aggiungi tipo 
-            // use height here so you don't append a newline after the last row
-            if (y < height - 1) {
-                sb.append(System.lineSeparator());
+    // Ottieni tutte le celle vive nella generazione corrente
+    Set<Cell> aliveCells = generation.getAliveCells();
+    Map<Coord, Cell> cellMap = aliveCells.stream()
+        .collect(Collectors.toMap(Cell::getCoordinates, c -> c));
+
+    StringBuilder sb = new StringBuilder();
+
+    // Ciclo sulle righe e colonne
+    for (int y = 0; y < height; y++) {
+        for (int x = 0; x < width; x++) {
+            Coord coord = new Coord(x, y);
+            Cell cell = cellMap.get(coord);
+
+            if (cell != null) {
+                // Identifica il tipo di cella
+                switch (cell.getType()) {
+                    case CellType.HIGHLANDER:
+                        sb.append('H');
+                        break;
+                    case CellType.LONER:
+                        sb.append('L');
+                        break;
+                    case CellType.SOCIAL:
+                        sb.append('S');
+                        break;
+                    default:
+                        sb.append('C');
+                        break;
+                }
+            } else {
+                sb.append('0'); // Nessuna cella viva su questa tile
             }
         }
-        return sb.toString();
+        if (y < height - 1) {
+            sb.append(System.lineSeparator());
+        }
     }
+    return sb.toString();
+}
+
 
     // EXTENDED BEHAVIORS
 
@@ -275,7 +298,6 @@ public class Board {
      * @return the count of alive cells in gen
      */
     public Integer countCells(Generation generation) {
-        // TODO: count and return the number of cells where isAlive == true
         return generation.getAliveCells().size();
     }
 
@@ -319,9 +341,9 @@ public class Board {
      * @return a Map from CellType to the count of alive cells of that type
      */
     public Map<CellType, Integer> countCellsByType(Generation gen) {
-        return null; /*gen.getAliveCells().stream()
+        return gen.getAliveCells().stream()
                 .collect(Collectors.groupingBy(Cell::getType,
-                    Collectors.summingInt(c->1)));*/
+                    Collectors.summingInt(c->1)));
     }
 
     /**
