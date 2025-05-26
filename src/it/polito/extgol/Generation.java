@@ -114,8 +114,11 @@ public class Generation {
      * @param type   the cell type to assign
      */
     public void setType(List<Coord> coords, CellType type) {
-
-        // to be implemented for R1
+        Cell c;
+        for (Coord coord : coords){
+            c=board.getTile(coord).getCell();
+            c.setType(type);
+        }
     }
 
     /**
