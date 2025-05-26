@@ -346,6 +346,64 @@ public class Cell implements Evolvable, Interactable {
                 otherCell.willBeVampire=true;
             }
         } else if (thisMood==CellMood.NAIVE && otherMood==CellMood.NAIVE){}
+        else if (thisMood==CellMood.NAIVE && otherMood==CellMood.HEALER){
+            otherCell.setLifePoints(otherCell.getLifePoints() + 1);
+        } else if (thisMood==CellMood.VAMPIRE && otherMood==CellMood.HEALER){
+            if (this.getLifePoints()>=0){
+                otherCell.setLifePoints(otherCell.getLifePoints() + 1);
+                this.setLifePoints(this.getLifePoints() - 1);
+            }
+        } else if (thisMood==CellMood.NAIVE && otherMood==CellMood.VAMPIRE){
+            if (this.getLifePoints()>=0){
+                this.setLifePoints(this.getLifePoints() + 1);
+                otherCell.setLifePoints(otherCell.getLifePoints() - 1);
+                otherCell.willBeVampire=true;
+            }
+        } 
+    }
+
+    public void interact(Cell otherCell, boolean flag) {
+        // Works if both cells are alive
+        if (!(this.isAlive() && otherCell.isAlive()))
+            return;
+        CellMood thisMood = this.getMood();
+        CellMood otherMood = otherCell.getMood();
+        if (thisMood==CellMood.HEALER && otherMood==CellMood.NAIVE){
+            otherCell.setLifePoints(otherCell.getLifePoints() + 1);
+        } else if (thisMood==CellMood.HEALER && otherMood==CellMood.HEALER){}
+        else if (thisMood==CellMood.HEALER && otherMood==CellMood.VAMPIRE){
+            if (this.getLifePoints()>=0){
+                otherCell.setLifePoints(otherCell.getLifePoints() + 1);
+                this.setLifePoints(this.getLifePoints() - 1);
+                if (flag){
+                    otherCell.willBeVampire=true;
+                }
+            }
+        } else if (thisMood==CellMood.VAMPIRE && otherMood==CellMood.VAMPIRE){}
+        else if (thisMood==CellMood.VAMPIRE && otherMood==CellMood.NAIVE){
+            if (this.getLifePoints()>=0){
+                this.setLifePoints(this.getLifePoints() + 1);
+                otherCell.setLifePoints(otherCell.getLifePoints() - 1);
+                otherCell.willBeVampire=true;
+            }
+        } else if (thisMood==CellMood.NAIVE && otherMood==CellMood.NAIVE){}
+        else if (thisMood==CellMood.NAIVE && otherMood==CellMood.HEALER){
+            otherCell.setLifePoints(otherCell.getLifePoints() + 1);
+        } else if (thisMood==CellMood.VAMPIRE && otherMood==CellMood.HEALER){
+            if (this.getLifePoints()>=0){
+                otherCell.setLifePoints(otherCell.getLifePoints() + 1);
+                this.setLifePoints(this.getLifePoints() - 1);
+                if (flag){
+                    otherCell.willBeVampire=true;
+                }
+            }
+        } else if (thisMood==CellMood.NAIVE && otherMood==CellMood.VAMPIRE){
+            if (this.getLifePoints()>=0){
+                this.setLifePoints(this.getLifePoints() + 1);
+                otherCell.setLifePoints(otherCell.getLifePoints() - 1);
+                otherCell.willBeVampire=true;
+            }
+        } 
     }
 
     /**
@@ -355,6 +413,11 @@ public class Cell implements Evolvable, Interactable {
      */
     public void setType(CellType t) {
         this.cellType=t;
+    }
+
+    // added later
+    public CellType getType(){
+        return this.cellType;
     }
 
     /**
