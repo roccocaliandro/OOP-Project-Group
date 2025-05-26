@@ -6,6 +6,7 @@ import java.util.IntSummaryStatistics;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.stream.Collector;
 import java.util.stream.Collectors;
 
 import jakarta.persistence.CascadeType;
@@ -239,6 +240,7 @@ public class Board {
             for (int x = 0; x < width; x++) {
                 sb.append(alive.contains(new Coord(x, y)) ? 'C' : '0');
             }
+            //aggiungi tipo 
             // use height here so you don't append a newline after the last row
             if (y < height - 1) {
                 sb.append(System.lineSeparator());
@@ -258,9 +260,12 @@ public class Board {
      * @param lifePointsModifier  the amount of lifePoints this tile will add (or subtract) each generation
      * @return the newly created Interactable tile
      */
+    //da vedere 
     public static Interactable setInteractableTile(Board board, Coord coord, Integer lifePointsModifier) {
-        // TODO: implement setting an Interactable tile in the board's tiles map
-        return null;
+        Tile t = board.getTile(coord);
+        if (t == null) return null;
+        t.setLifePointsModifier(lifePointsModifier);
+        return t;
     }
 
     /**
@@ -271,7 +276,7 @@ public class Board {
      */
     public Integer countCells(Generation generation) {
         // TODO: count and return the number of cells where isAlive == true
-        return -1;
+        return generation.getAliveCells().size();
     }
 
     /**
@@ -282,8 +287,18 @@ public class Board {
      * @return the Cell with maximum lifePoints, or null if no cells are alive
      */
     public Cell getHighestEnergyCell(Generation gen) {
-        // TODO: locate and return the highest-energy cell per the spec
-        return null;
+        return gen.getAliveCells().stream().max((c1,c2)->{
+            int energyCompare= Integer.compare(c1.getLifePoints(), c2.getLifePoints());
+            if(energyCompare!=0){
+                return energyCompare;
+            }
+            int yCompare=Integer.compare(c1.getY(), c2.getY());
+            if(yCompare!=0){
+                return yCompare;
+            }
+            return Integer.compare(c1.getX(), c2.getX());
+            
+        }).orElse(null);
     }
 
     /**
@@ -293,8 +308,8 @@ public class Board {
      * @return a Map from lifePoints value to the List of Cells having that energy
      */
     public Map<Integer, List<Cell>> getCellsByEnergyLevel(Generation gen) {
-        // TODO: build and return grouping of alive cells by lifePoints
-        return null;
+        return gen.getAliveCells().stream()
+                .collect(Collectors.groupingBy(Cell::getLifePoints));
     }
 
     /**
@@ -304,8 +319,9 @@ public class Board {
      * @return a Map from CellType to the count of alive cells of that type
      */
     public Map<CellType, Integer> countCellsByType(Generation gen) {
-        // TODO: query or iterate to count alive cells by CellType
-        return null;
+        return null; /*gen.getAliveCells().stream()
+                .collect(Collectors.groupingBy(Cell::getType,
+                    Collectors.summingInt(c->1)));*/
     }
 
     /**
@@ -316,8 +332,9 @@ public class Board {
      * @return a List of the top n Cells by lifePoints, in descending order
      */
     public List<Cell> topEnergyCells(Generation gen, int n) {
-        // TODO: sort alive cells by lifePoints and return the first n
-        return null;
+        return gen.getAliveCells().stream()
+                .sorted((c1,c2)->Integer.compare(c2.getLifePoints(),c1.getLifePoints()))
+                .limit(n).collect(Collectors.toList());
     }
 
     /**
@@ -327,8 +344,8 @@ public class Board {
      * @return a Map from neighbor count to the List of Cells having that many alive neighbors
      */
     public Map<Integer, List<Cell>> groupByAliveNeighborCount(Generation gen) {
-        // TODO: group alive cells based on countAliveNeighbors()
-        return null;
+        return gen.getAliveCells().stream()
+                .collect(Collectors.groupingBy(Cell::countAliveNeighbors));
     }
 
     /**
@@ -338,9 +355,17 @@ public class Board {
      * @return an IntSummaryStatistics with aggregated lifePoints metrics
      */
     public IntSummaryStatistics energyStatistics(Generation gen) {
-        // TODO: collect lifePoints of all alive cells into an IntSummaryStatistics
-        return null;
-    }
+         IntSummaryStatistics stats = new IntSummaryStatistics();
+         for (Tile tile : this.getTiles()) {
+            Cell cell = tile.getCell();
+            if (cell != null && gen.getAliveCells().contains(cell)) {
+                int energy = gen.getEnergyStates().getOrDefault(cell, 0);
+                stats.accept(energy);
+            }
+        }
+
+        return stats;
+}
 
     /**
      * Returns a time series of energy statistics for each generation step in [fromStep, toStep].
@@ -350,7 +375,12 @@ public class Board {
      * @return a Map from generation step index to its IntSummaryStatistics
      */
     public Map<Integer, IntSummaryStatistics> getTimeSeriesStats(int fromStep, int toStep) {
-        // TODO: iterate generations in range and compute energyStatistics for each
-        return null;
+        Map<Integer, IntSummaryStatistics> statMap= new HashMap<>();
+        List<Generation> generations= game.getGenerations().subList(
+            Math.max(0,fromStep), Math.min(game.getGenerations().size(), toStep+1));
+        for(Generation gen: generations){
+            statMap.put(gen.getStep(),energyStatistics(gen));
+        }
+        return statMap;
     }
 }
