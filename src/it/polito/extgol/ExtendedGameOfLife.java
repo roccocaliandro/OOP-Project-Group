@@ -191,5 +191,20 @@ public class ExtendedGameOfLife {
         return null;
     }
 
+    private final CellRepository cellRepository = new CellRepository();
+
+    public void addCell(Coord tileCoord, Tile t, Board b, Game g) throws CellExistsException{
+    Cell existing = t.getCell();
+    if (existing != null) {
+        throw new CellExistsException();
+    }
+    Cell cell = new Cell(tileCoord, t, b, g);
+    t.setCell(cell); // collega la cella alla tile                                // create the person as a POJO
+    cellRepository.create(cell);                      // save it to db
+  }
+
+  
+
+
 
 }

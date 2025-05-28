@@ -5,7 +5,6 @@ public class CellRepository  extends GenericExtGOLRepository<Cell, Long> {
         super(Cell.class);  
     }
 
-
     public Cell load(Long id) {
         return findById(id).orElse(null);
     }

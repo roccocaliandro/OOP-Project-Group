@@ -1,9 +1,11 @@
 package it.polito.extgol;
 
 import jakarta.persistence.Entity;
+import jakarta.persistence.Transient;
 
 @Entity
 public class Highlander extends Cell{
+    @Transient
     private int generationCount = 0;
 
     public Highlander(){
