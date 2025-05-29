@@ -305,8 +305,12 @@ public class Generation {
      * @return a Map from Cell to its Integer lifePoints value
      */
     public Map<Cell, Integer> getEnergyStates() {
-        // TODO: create energy states getter
-        return null;
+        Map<Cell, Integer> energyMap = new HashMap<>();
+        for (Cell cell : cellAlivenessStates.keySet()) {
+        // Assumendo che Cell abbia un metodo getLifePoints()
+            energyMap.put(cell, cell.getLifePoints());
+        }
+        return energyMap;
     }
 
     /**

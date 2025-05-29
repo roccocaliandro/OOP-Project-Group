@@ -247,13 +247,13 @@ public class Board {
             if (cell != null) {
                 // Identifica il tipo di cella
                 switch (cell.getType()) {
-                    case CellType.HIGHLANDER:
+                    case HIGHLANDER:
                         sb.append('H');
                         break;
-                    case CellType.LONER:
+                    case LONER:
                         sb.append('L');
                         break;
-                    case CellType.SOCIAL:
+                    case SOCIAL:
                         sb.append('S');
                         break;
                     default:
@@ -405,4 +405,5 @@ public class Board {
         }
         return statMap;
     }
+    
 }
