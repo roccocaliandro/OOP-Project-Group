@@ -9,6 +9,8 @@ import jakarta.persistence.AttributeOverrides;
 import jakarta.persistence.Column;
 import jakarta.persistence.Embedded;
 import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
 import jakarta.persistence.FetchType;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
@@ -70,6 +72,13 @@ public class Cell implements Evolvable, Interactable {
     /** Back-reference: Tile owns the foreign key mapping. */
     @OneToOne(mappedBy = "cell", fetch = FetchType.LAZY)
     protected Tile tile;
+    @Enumerated(EnumType.STRING)
+    @Column(name = "cell_type", nullable = false)
+    private CellType type = CellType.BASIC;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "cell_mood", nullable = false)
+    private CellMood mood = CellMood.NAIVE;
 
     /** Default constructor for JPA compliance. */
     public Cell() {
@@ -121,28 +130,30 @@ public class Cell implements Evolvable, Interactable {
 
 @Override
 public Boolean evolve(int aliveNeighbors) {
-    boolean willSurviveByConwayRules = determineConwaySurvival(aliveNeighbors);
-        
-        // Prima applica le regole di Conway per aggiornare lifePoints
-        updateLifePoints(willSurviveByConwayRules);
-        
-        // POI applica l'interazione con la tile SE la cella è viva
-        if (this.isAlive() && tile != null) {
-            tile.interact(this);
-        }
-        
-        // Determina se la cella sarà viva nella prossima generazione
-        boolean willBeAlive;
-        if (!this.isAlive() && willSurviveByConwayRules) {
-            // Caso speciale: cella morta che rinasce
-            willBeAlive = true;
-        } else {
-            // Caso normale: sopravvivenza basata su Conway + energia
-            willBeAlive = willSurviveByConwayRules && (this.getLifePoints() >= 0);
-        }
-        
-        this.setAlive(willBeAlive);
-        return willBeAlive;
+    // Determina la sopravvivenza secondo le regole di Conway
+    boolean willSurviveByConway = determineConwaySurvival(aliveNeighbors);
+    
+    // Aggiorna i lifePoints PRIMA di applicare l'interazione con la tile
+    updateLifePoints(willSurviveByConway);
+    
+    // Applica l'interazione con la tile SE la cella è attualmente viva
+    // (non basato su willSurviveByConway)
+    if (this.isAlive() && tile != null) {
+        tile.interact(this);
+    }
+    
+    // Determina lo stato finale: sopravvive per Conway E ha energia sufficiente
+    boolean willBeAlive;
+    if (willSurviveByConway) {
+        // Se Conway dice che dovrebbe vivere, controlla anche l'energia
+        willBeAlive = (this.getLifePoints() >= 0);
+    } else {
+        // Se Conway dice che dovrebbe morire, muore indipendentemente dall'energia
+        willBeAlive = false;
+    }
+    
+    // Non aggiornare lo stato qui - viene fatto dal simulatore
+    return willBeAlive;
 }
 
 /**
@@ -163,23 +174,23 @@ private boolean determineConwaySurvival(int aliveNeighbors) {
  */
 private void updateLifePoints(boolean willSurviveByConway) {
     if (this.isAlive()) {
-            // Cella attualmente viva
-            if (willSurviveByConway) {
-                // Sopravvive: incrementa lifePoints di 1
-                this.lifePoints += 1;
-            } else {
-                // Muore secondo Conway: decrementa lifePoints di 1
-                this.lifePoints -= 1;
-            }
+        // Cella attualmente viva
+        if (willSurviveByConway) {
+            // Sopravvive: incrementa lifePoints di 1
+            this.lifepoints += 1;
         } else {
-            // Cella attualmente morta
-            if (willSurviveByConway) {
-                // Rinasce: resetta lifePoints a 0
-                this.lifePoints = 0;
-            }
-            // Se rimane morta, non aggiorna i lifePoints
+            // Muore secondo Conway: decrementa lifePoints di 1
+            this.lifepoints -= 1;
         }
+    } else {
+        // Cella attualmente morta
+        if (willSurviveByConway) {
+            // Rinasce: resetta lifePoints a 0
+            this.lifepoints = 0;
+        }
+        // Se rimane morta, non aggiorna i lifePoints
     }
+}
     /**
      * Retrieves all tiles adjacent to this cell's tile.
      *
@@ -301,21 +312,20 @@ private void updateLifePoints(boolean willSurviveByConway) {
      *
      * @return the number of life points the cell currently has
      */
-    private int lifePoints;
+    
     public int getLifePoints() {
-        // TODO Auto-generated method stub
-        return lifePoints;
-    }
+    return lifepoints;  // Use the persistent field
+}
 
+// Update the updateLifePoints method:
     /**
      * Updates the energy level of this cell.
      *
      * @param lifePoints the new number of life points to assign to the cell
      */
     public void setLifePoints(int lifePoints) {
-        // TODO Auto-generated method stub
-        this.lifePoints=lifePoints;
-    }
+    this.lifepoints = lifePoints;  // Use the persistent field
+}
 
     /**
      * Implements the interact() method of Interactable to
@@ -335,7 +345,7 @@ private void updateLifePoints(boolean willSurviveByConway) {
      *
      * @param t the CellType to set (e.g., BASIC, HIGHLANDER, LONER, SOCIAL)
      */
-    private CellType type;
+    //private CellType type;
     public void setType(CellType t) {
         // TODO Auto-generated method stub
         this.type=t;
@@ -364,6 +374,9 @@ private void updateLifePoints(boolean willSurviveByConway) {
     }
     public Tile getTile(){
         return tile;
+    }
+    public void setTile(Tile tile){
+        this.tile=tile;
     }
     @Override
     public boolean equals(Object obj) {

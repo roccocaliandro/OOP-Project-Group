@@ -1,12 +1,13 @@
 package it.polito.extgol;
 
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.IntSummaryStatistics;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import java.util.stream.Collector;
+import java.util.TreeMap;
 import java.util.stream.Collectors;
 
 import jakarta.persistence.CascadeType;
@@ -285,12 +286,12 @@ public class Board {
      * @return the newly created Interactable tile
      */
     //da vedere 
-    public static Interactable setInteractableTile(Board board, Coord coord, Integer lifePointsModifier) {
-        Tile t = board.getTile(coord);
-        if (t == null) return null;
-        t.setLifePointsModifier(lifePointsModifier);
-        return t;
-    }
+    public static Tile setInteractableTile(Board board, Coord coord, Integer lifePointsModifier) {
+    Tile t = board.getTile(coord);
+    if (t == null) return null;
+    t.setLifePointsModifier(lifePointsModifier);
+    return t;
+}
 
     /**
      * Returns the total number of alive cells in the given generation.
@@ -367,23 +368,19 @@ public class Board {
      * @return a Map from neighbor count to the List of Cells having that many alive neighbors
      */
     public Map<Integer, List<Cell>> groupByAliveNeighborCount(Generation gen) {
-    Set<Cell> aliveCells = gen.getAliveCells();
+          Set<Cell> aliveCells = gen.getAliveCells();
     
-    // Crea una mappa coordinate -> cella per lookup più efficiente
-    Map<Coord, Cell> aliveCoordMap = aliveCells.stream()
-        .collect(Collectors.toMap(Cell::getCoordinates, cell -> cell));
-    
-    return aliveCells.stream()
+         return aliveCells.stream()
         .collect(Collectors.groupingBy(cell -> {
-            int aliveNeighbors = 0;
+            // Conta i vicini vivi SOLO in questa generazione specifica
+            int count = 0;
             for (Tile neighborTile : cell.getTile().getNeighbors()) {
-                // Usa le coordinate per il confronto, più affidabile
-                Coord neighborCoord = neighborTile.getCoordinates();
-                if (aliveCoordMap.containsKey(neighborCoord)) {
-                    aliveNeighbors++;
+                Cell neighborCell = neighborTile.getCell();
+                if (neighborCell != null && aliveCells.contains(neighborCell)) {
+                    count++;
                 }
             }
-            return aliveNeighbors;
+            return count;
         }));
 }
 
@@ -414,12 +411,19 @@ public class Board {
      * @return a Map from generation step index to its IntSummaryStatistics
      */
    public Map<Integer, IntSummaryStatistics> getTimeSeriesStats(int fromStep, int toStep) {
-    return game.getGenerations().stream()
-        .filter(gen -> gen.getStep() >= fromStep && gen.getStep() <= toStep)
-        .collect(Collectors.toMap(
-            Generation::getStep,
-            this::energyStatistics
-        ));
+        return game.getGenerations().stream()
+    .filter(gen -> gen.getStep() >= fromStep && gen.getStep() <= toStep)
+    .sorted(Comparator.comparingInt(Generation::getStep))
+    .collect(Collectors.toMap(
+        Generation::getStep,
+        gen -> {
+            Set<Cell> aliveCells = gen.getAliveCells();
+            return aliveCells.stream()
+                .mapToInt(Cell::getLifePoints) // Usa direttamente i lifePoints della cella
+                .summaryStatistics();
+        },
+        (oldValue, newValue) -> oldValue,
+        TreeMap::new
+    ));
 }
-    
 }

@@ -1,6 +1,7 @@
 package it.polito.extgol;
 
 import java.util.HashSet;
+import java.util.Objects;
 import java.util.Set;
 
 import jakarta.persistence.AttributeOverride;
@@ -119,8 +120,15 @@ public class Tile implements Interactable {
      * @param cell the Cell to assign to this tile, or null to clear it
      */
     public void setCell(Cell cell) {
-        this.cell = cell;
+    if (cell == null) {
+        if (this.cell != null) {
+            this.cell.setTile(null);
+        }
+    } else {
+        cell.setTile(this);
     }
+    this.cell = cell;
+}
 
     /**
      * Checks whether this tile currently hosts a live cell.
@@ -205,10 +213,23 @@ public class Tile implements Interactable {
 
     @Override
     public void interact(Cell other) {
-        if (other != null && other.isAlive() && lifepointsModifier != 0) {
-            int currentLifePoints = other.getLifePoints();
-            other.setLifePoints(currentLifePoints + lifepointsModifier);
+        if (cell != null && cell.isAlive() && lifepointsModifier != 0) {
+        int currentLifePoints = cell.getLifePoints();
+        cell.setLifePoints(currentLifePoints + lifepointsModifier);
         }
     }
+    @Override
+public boolean equals(Object o) {
+    if (this == o) return true;
+    if (o == null || getClass() != o.getClass()) return false;
+    Tile tile = (Tile) o;
+    return Objects.equals(tileCoord, tile.tileCoord) && 
+           Objects.equals(board, tile.board);
+}
+
+    @Override
+public int hashCode() {
+    return Objects.hash(tileCoord, board);
+}
 
 }

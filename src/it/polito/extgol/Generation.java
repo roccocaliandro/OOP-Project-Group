@@ -1,5 +1,7 @@
 package it.polito.extgol;
 
+import java.util.Collection;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -68,6 +70,20 @@ public class Generation {
     @MapKeyJoinColumn(name = "cell_id")
     @Column(name = "is_alive", nullable = false)
     private Map<Cell, Boolean> cellAlivenessStates = new HashMap<>();
+    /**
+ * Persistent map of each Cell to its energy state at this generation.
+ * Keys are Cell entities; values are their lifePoints at this generation.
+ */
+@ElementCollection(fetch = FetchType.LAZY)
+@CollectionTable(name = "generation_energy_state", joinColumns = {
+        @JoinColumn(name = "generation_id", referencedColumnName = "id"),
+        @JoinColumn(name = "game_id", referencedColumnName = "game_id"),
+        @JoinColumn(name = "board_id", referencedColumnName = "board_id")
+})
+@MapKeyJoinColumn(name = "cell_id")
+@Column(name = "life_points", nullable = false)
+private Map<Cell, Integer> cellEnergyStates = new HashMap<>();
+
 
     /**
      * Protected no-argument constructor required by JPA.
@@ -199,6 +215,7 @@ public class Generation {
      */
     public Map<Cell, Boolean> snapCells() {
         cellAlivenessStates.clear();
+        cellEnergyStates.clear(); 
         for (Tile tile : board.getTiles()) {
             Cell cell = tile.getCell();
             if (cell == null) {
@@ -346,12 +363,11 @@ public class Generation {
      * @return a Map from Cell to its Integer lifePoints value
      */
     public Map<Cell, Integer> getEnergyStates() {
-        Map<Cell, Integer> energyMap = new HashMap<>();
+         Map<Cell, Integer> energyMap = new HashMap<>();
         for (Cell cell : cellAlivenessStates.keySet()) {
-        // Assumendo che Cell abbia un metodo getLifePoints()
-            energyMap.put(cell, cell.getLifePoints());
-        }
-        return energyMap;
+        energyMap.put(cell, cell.getLifePoints()); // ← Energia ATTUALE, non storica
+    }
+    return energyMap;
     }
 
     /**
@@ -392,6 +408,14 @@ public class Generation {
      */
     public void setCellAlivenessStates(Map<Cell, Boolean> cellAlivenessStates) {
         this.cellAlivenessStates = cellAlivenessStates;
+    }
+    public Collection<Cell> getCells() {
+        // Prende tutte le tile dalla board, e da ognuna prende la cella
+        if (board == null) return Collections.emptyList();
+        return board.getTiles().stream()
+        .map(Tile::getCell)
+        .filter(cell -> cell != null && cell.isAlive())
+        .collect(Collectors.toList());
     }
 
 }
