@@ -2,6 +2,7 @@ package it.polito.extgol;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 
 import jakarta.persistence.AttributeOverride;
 import jakarta.persistence.AttributeOverrides;
@@ -120,29 +121,28 @@ public class Cell implements Evolvable, Interactable {
 
 @Override
 public Boolean evolve(int aliveNeighbors) {
-    // Prima di tutto, applica le interazioni con la tile corrente
-    // Questo avviene all'inizio di ogni generazione SOLO se la cella è viva
-    if (this.isAlive() && tile != null) {
-        tile.interact(this);
-    }
-    
     boolean willSurviveByConwayRules = determineConwaySurvival(aliveNeighbors);
-    
-    updateLifePoints(willSurviveByConwayRules);
-    
-    // Una cella è viva se sopravvive secondo Conway E ha lifePoints >= 0
-    // OPPURE se deve rinascere secondo Conway (indipendentemente dai lifePoints precedenti)
-    boolean willBeAlive;
-    if (!this.isAlive() && willSurviveByConwayRules) {
-        // Caso speciale: cella morta che rinasce
-        willBeAlive = true;
-    } else {
-        // Caso normale: sopravvivenza basata su Conway + energia
-        willBeAlive = willSurviveByConwayRules && (this.getLifePoints() >= 0);
-    }
-    
-    this.setAlive(willBeAlive);
-    return willBeAlive;
+        
+        // Prima applica le regole di Conway per aggiornare lifePoints
+        updateLifePoints(willSurviveByConwayRules);
+        
+        // POI applica l'interazione con la tile SE la cella è viva
+        if (this.isAlive() && tile != null) {
+            tile.interact(this);
+        }
+        
+        // Determina se la cella sarà viva nella prossima generazione
+        boolean willBeAlive;
+        if (!this.isAlive() && willSurviveByConwayRules) {
+            // Caso speciale: cella morta che rinasce
+            willBeAlive = true;
+        } else {
+            // Caso normale: sopravvivenza basata su Conway + energia
+            willBeAlive = willSurviveByConwayRules && (this.getLifePoints() >= 0);
+        }
+        
+        this.setAlive(willBeAlive);
+        return willBeAlive;
 }
 
 /**
@@ -163,23 +163,23 @@ private boolean determineConwaySurvival(int aliveNeighbors) {
  */
 private void updateLifePoints(boolean willSurviveByConway) {
     if (this.isAlive()) {
-        // Cella attualmente viva
-        if (willSurviveByConway) {
-            // Sopravvive: incrementa lifePoints di 1
-            this.lifePoints += 1;
+            // Cella attualmente viva
+            if (willSurviveByConway) {
+                // Sopravvive: incrementa lifePoints di 1
+                this.lifePoints += 1;
+            } else {
+                // Muore secondo Conway: decrementa lifePoints di 1
+                this.lifePoints -= 1;
+            }
         } else {
-            // Muore secondo Conway: decrementa lifePoints di 1
-            this.lifePoints -= 1;
+            // Cella attualmente morta
+            if (willSurviveByConway) {
+                // Rinasce: resetta lifePoints a 0
+                this.lifePoints = 0;
+            }
+            // Se rimane morta, non aggiorna i lifePoints
         }
-    } else {
-        // Cella attualmente morta
-        if (willSurviveByConway) {
-            // Rinasce: resetta lifePoints a 0
-            this.lifePoints = 0;
-        }
-        // Se rimane morta, non aggiorna i lifePoints
     }
-}
     /**
      * Retrieves all tiles adjacent to this cell's tile.
      *
@@ -361,6 +361,22 @@ private void updateLifePoints(boolean willSurviveByConway) {
     public CellMood getMood() {
         // TODO Auto-generated method stub
         return null;
+    }
+    public Tile getTile(){
+        return tile;
+    }
+    @Override
+    public boolean equals(Object obj) {
+        if (this == obj) return true;
+        if (obj == null || getClass() != obj.getClass()) return false;
+        Cell cell = (Cell) obj;
+        return Objects.equals(cellCoord, cell.cellCoord) && 
+               Objects.equals(board, cell.board);
+    }
+
+    @Override
+    public int hashCode() {
+        return Objects.hash(cellCoord, board);
     }
     
 }

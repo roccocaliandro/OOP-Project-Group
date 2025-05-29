@@ -367,9 +367,25 @@ public class Board {
      * @return a Map from neighbor count to the List of Cells having that many alive neighbors
      */
     public Map<Integer, List<Cell>> groupByAliveNeighborCount(Generation gen) {
-        return gen.getAliveCells().stream()
-                .collect(Collectors.groupingBy(Cell::countAliveNeighbors));
-    }
+    Set<Cell> aliveCells = gen.getAliveCells();
+    
+    // Crea una mappa coordinate -> cella per lookup più efficiente
+    Map<Coord, Cell> aliveCoordMap = aliveCells.stream()
+        .collect(Collectors.toMap(Cell::getCoordinates, cell -> cell));
+    
+    return aliveCells.stream()
+        .collect(Collectors.groupingBy(cell -> {
+            int aliveNeighbors = 0;
+            for (Tile neighborTile : cell.getTile().getNeighbors()) {
+                // Usa le coordinate per il confronto, più affidabile
+                Coord neighborCoord = neighborTile.getCoordinates();
+                if (aliveCoordMap.containsKey(neighborCoord)) {
+                    aliveNeighbors++;
+                }
+            }
+            return aliveNeighbors;
+        }));
+}
 
     /**
      * Computes summary statistics (count, min, max, sum, average) over all alive cells’ lifePoints.
@@ -378,16 +394,16 @@ public class Board {
      * @return an IntSummaryStatistics with aggregated lifePoints metrics
      */
     public IntSummaryStatistics energyStatistics(Generation gen) {
-         IntSummaryStatistics stats = new IntSummaryStatistics();
-         for (Tile tile : this.getTiles()) {
-            Cell cell = tile.getCell();
-            if (cell != null && gen.getAliveCells().contains(cell)) {
-                int energy = gen.getEnergyStates().getOrDefault(cell, 0);
-                stats.accept(energy);
-            }
-        }
-
-        return stats;
+    if (gen == null) {
+        return new IntSummaryStatistics();
+    }
+    Set<Cell> aliveCells = gen.getAliveCells();
+    if (aliveCells.isEmpty()) {
+        return new IntSummaryStatistics();
+    }
+    return aliveCells.stream()
+        .mapToInt(Cell::getLifePoints)
+        .summaryStatistics();
 }
 
     /**
@@ -397,14 +413,13 @@ public class Board {
      * @param toStep   the ending generation index (inclusive)
      * @return a Map from generation step index to its IntSummaryStatistics
      */
-    public Map<Integer, IntSummaryStatistics> getTimeSeriesStats(int fromStep, int toStep) {
-        Map<Integer, IntSummaryStatistics> statMap= new HashMap<>();
-        List<Generation> generations= game.getGenerations().subList(
-            Math.max(0,fromStep), Math.min(game.getGenerations().size(), toStep+1));
-        for(Generation gen: generations){
-            statMap.put(gen.getStep(),energyStatistics(gen));
-        }
-        return statMap;
-    }
+   public Map<Integer, IntSummaryStatistics> getTimeSeriesStats(int fromStep, int toStep) {
+    return game.getGenerations().stream()
+        .filter(gen -> gen.getStep() >= fromStep && gen.getStep() <= toStep)
+        .collect(Collectors.toMap(
+            Generation::getStep,
+            this::energyStatistics
+        ));
+}
     
 }

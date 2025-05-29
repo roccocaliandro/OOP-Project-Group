@@ -146,16 +146,25 @@ public class Generation {
      * @return a new Generation representing step 0 with the given cells alive
      */
     public static Generation createInitial(Game game, Board board, List<Coord> aliveCells) {
-        Objects.requireNonNull(game, "Game cannot be null");
-        Objects.requireNonNull(board, "Board cannot be null");
-        Objects.requireNonNull(aliveCells, "aliveCells cannot be null");
+            Objects.requireNonNull(game, "Game cannot be null");
+    Objects.requireNonNull(board, "Board cannot be null");
+    Objects.requireNonNull(aliveCells, "aliveCoords cannot be null");
 
-        game.clearGenerations();
-        Generation init = new Generation(game, board, 0);
-        init.setState(aliveCells, true);
-        init.snapCells();
-        game.addGeneration(init, 0);
-        return init;
+    game.clearGenerations();
+    Generation init = new Generation(game, board, 0);
+    
+    // Set all specified cells as alive
+    for (Coord coord : aliveCells) {
+        Tile tile = board.getTile(coord);
+        if (tile != null) {
+            Cell cell = tile.getCell();
+            cell.setAlive(true);
+        }
+    }
+    
+    init.snapCells();
+    game.addGeneration(init, 0);
+    return init;
     }
 
     /**
@@ -294,9 +303,41 @@ public class Generation {
      * @throws ExtendedGameOfLifeException if game, board, or cellTypesMap is null
      */
     public static Generation createInitial(Game game, Board board, Map<Coord, CellType> cellTypesMap) {
-        // TODO: create specialized factory
-        return null;
+    Objects.requireNonNull(game, "Game cannot be null");
+    Objects.requireNonNull(board, "Board cannot be null");
+    Objects.requireNonNull(cellTypesMap, "cellTypesMap cannot be null");
+
+    // Pulisce le generazioni esistenti nel gioco
+    game.clearGenerations();
+    
+    // Crea la nuova generazione iniziale (step 0)
+    Generation init = new Generation(game, board, 0);
+    
+    // Itera su tutte le coordinate specificate nella mappa
+    for (Map.Entry<Coord, CellType> entry : cellTypesMap.entrySet()) {
+        Coord coord = entry.getKey();
+        CellType type = entry.getValue();
+        
+        // Ottiene la tile alla coordinata specificata
+        Tile tile = board.getTile(coord);
+        if (tile != null) {
+            Cell cell = tile.getCell();
+            
+            // Imposta il tipo della cella e la rende viva
+            cell.setType(type);
+            cell.setAlive(true);
+        }
     }
+    
+    // Cattura lo stato di tutte le celle
+    init.snapCells();
+    
+    // Aggiunge la generazione al gioco
+    game.addGeneration(init, 0);
+    
+    return init;
+}
+    
 
     /**
      * Retrieves the current energy (lifePoints) values for all cells in this
