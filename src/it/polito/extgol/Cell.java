@@ -113,29 +113,73 @@ public class Cell implements Evolvable, Interactable {
      * @param aliveNeighbors the count of alive neighboring cells
      * @return true if the cell will live, false otherwise
      */
-    @Override
-    public Boolean evolve(int aliveNeighbors) {
-        // Start by assuming the cell retains its current state
-        Boolean willLive = this.isAlive;
+/**
+ * Implementazione del metodo evolve() per la classe Cell
+ * Gestisce l'evoluzione della cella secondo le regole estese del Game of Life
+ */
 
-        // Overpopulation: more than 3 neighbors kills a live cell
-        if (aliveNeighbors > 3) {
-            willLive = false;
-        }
-        // Underpopulation: fewer than 2 neighbors kills a live cell
-        else if (aliveNeighbors < 2) {
-            willLive = false;
-        }
-        // Respawn: exactly 3 neighbors brings a dead cell to life
-        else if (!this.isAlive && aliveNeighbors == 3) {
-            willLive = true;
-        }
-        // Otherwise (2 or 3 neighbors on a live cell) nothing changes and willLive
-        // remains true
-
-        return willLive;
+@Override
+public Boolean evolve(int aliveNeighbors) {
+    // Prima di tutto, applica le interazioni con la tile corrente
+    // Questo avviene all'inizio di ogni generazione SOLO se la cella è viva
+    if (this.isAlive() && tile != null) {
+        tile.interact(this);
     }
+    
+    boolean willSurviveByConwayRules = determineConwaySurvival(aliveNeighbors);
+    
+    updateLifePoints(willSurviveByConwayRules);
+    
+    // Una cella è viva se sopravvive secondo Conway E ha lifePoints >= 0
+    // OPPURE se deve rinascere secondo Conway (indipendentemente dai lifePoints precedenti)
+    boolean willBeAlive;
+    if (!this.isAlive() && willSurviveByConwayRules) {
+        // Caso speciale: cella morta che rinasce
+        willBeAlive = true;
+    } else {
+        // Caso normale: sopravvivenza basata su Conway + energia
+        willBeAlive = willSurviveByConwayRules && (this.getLifePoints() >= 0);
+    }
+    
+    this.setAlive(willBeAlive);
+    return willBeAlive;
+}
 
+/**
+ * Determina se la cella sopravvive secondo le regole classiche di Conway
+ */
+private boolean determineConwaySurvival(int aliveNeighbors) {
+    if (this.isAlive()) {
+        // Cella viva: sopravvive con 2 o 3 vicini vivi
+        return aliveNeighbors == 2 || aliveNeighbors == 3;
+    } else {
+        // Cella morta: rinasce con esattamente 3 vicini vivi
+        return aliveNeighbors == 3;
+    }
+}
+
+/**
+ * Aggiorna i lifePoints secondo le regole specificate
+ */
+private void updateLifePoints(boolean willSurviveByConway) {
+    if (this.isAlive()) {
+        // Cella attualmente viva
+        if (willSurviveByConway) {
+            // Sopravvive: incrementa lifePoints di 1
+            this.lifePoints += 1;
+        } else {
+            // Muore secondo Conway: decrementa lifePoints di 1
+            this.lifePoints -= 1;
+        }
+    } else {
+        // Cella attualmente morta
+        if (willSurviveByConway) {
+            // Rinasce: resetta lifePoints a 0
+            this.lifePoints = 0;
+        }
+        // Se rimane morta, non aggiorna i lifePoints
+    }
+}
     /**
      * Retrieves all tiles adjacent to this cell's tile.
      *
@@ -318,4 +362,5 @@ public class Cell implements Evolvable, Interactable {
         // TODO Auto-generated method stub
         return null;
     }
+    
 }

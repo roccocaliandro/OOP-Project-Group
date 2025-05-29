@@ -116,6 +116,7 @@ public class Board {
         for (Cell c : board.getCellSet()) {
             c.setMood(CellMood.NAIVE);
             c.setType(CellType.BASIC);
+            c.setLifePoints(0);
         }
 
         return board;
