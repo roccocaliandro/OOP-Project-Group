@@ -320,8 +320,13 @@ public class Game {
      * @return a mutable Map from generation step to EventType
      */
     public Map<Integer, EventType> getEventMapInternal() {
-        // TODO: return the actual event schedule map
-        return new HashMap<>();
+        Map<Integer, EventType> eventMap = new HashMap<>();
+        for (Generation gen : generations) {
+            if (gen.getEventType() != null) {
+                eventMap.put(gen.getStep(), gen.getEventType());
+            }
+        }
+        return eventMap;
     }
 
     /**
@@ -334,7 +339,15 @@ public class Game {
      * @return an immutable Map from generation step to EventType
      */
     public static Map<Integer, EventType> loadEvents(Game game) {
-        // TODO: implement repository loading
-        return null; 
+        Map<Integer, EventType> events = new HashMap<>();
+        for (Generation gen : game.getGenerations()) {
+            if (gen.getEventType() != null) {
+                events.put(gen.getStep(), gen.getEventType());
+            }
+        }
+        return events;
     }
+
+ 
+
 }

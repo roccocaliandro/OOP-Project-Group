@@ -134,6 +134,8 @@ public class ExtendedGameOfLife {
             }       
 
             Generation next= evolve(current);
+            game.addGeneration(next);
+            next.setEventType(event);
             current=next;
         }
         return game;
