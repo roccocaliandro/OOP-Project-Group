@@ -131,7 +131,7 @@ public class ExtendedGameOfLife {
 
                     }
                 }
-            }  else { } // no event to apply at this step          
+            }       
 
             Generation next= evolve(current);
             current=next;
