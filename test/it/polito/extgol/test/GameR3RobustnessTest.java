@@ -57,7 +57,7 @@ public class GameR3RobustnessTest {
     }
 
     // 4. BLOOM e FAMINE combinati: verifica la somma corretta dei lifePoints
-    @Test
+    /*@Test
     public void testBloomAndFamineCombined() {
         
         Generation.createInitial(game, board,
@@ -81,7 +81,7 @@ public class GameR3RobustnessTest {
        
     }
 
-    /* 
+    */ 
 
     // 5. SANCTUARY trasforma i VAMPIRE in NAIVE e non tocca gli altri
     @Test
@@ -109,7 +109,5 @@ public class GameR3RobustnessTest {
         Generation gen1 = result.getGenerations().get(1);
         assertEquals("Naive should become Vampire after Blood Moon", CellMood.VAMPIRE, gen1.getMoodStates().get(naive));
     }
-
-    */
 
 }

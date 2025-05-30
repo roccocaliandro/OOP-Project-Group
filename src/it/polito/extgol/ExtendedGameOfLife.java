@@ -57,7 +57,7 @@ public class ExtendedGameOfLife {
             } else {
                  c.setLifePoints(c.getLifePoints()-1);
             }*/
-
+            // togliere per non bloccare i test R2
             nextStates.put(c, nextState);
             
         }
