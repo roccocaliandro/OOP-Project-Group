@@ -69,17 +69,6 @@ public class Generation {
     @Column(name = "is_alive", nullable = false)
     private Map<Cell, Boolean> cellAlivenessStates = new HashMap<>();
 
-    @Column(name = "event_type")
-    private EventType eventType;
-
-    public EventType getEventType() {
-        return eventType;
-    }
-
-    public void setEventType(EventType eventType) {
-        this.eventType = eventType;
-    }
-
     /**
      * Protected no-argument constructor required by JPA.
      *
@@ -316,17 +305,8 @@ public class Generation {
      * @return a Map from Cell to its Integer lifePoints value
      */
     public Map<Cell, Integer> getEnergyStates() {
-
-        Map<Cell, Integer> energyStates = new HashMap<>();
-        for (Tile tile : board.getTiles()) {
-            Cell cell = tile.getCell();
-            if (cell != null) {
-                energyStates.put(cell, cell.getLifePoints());
-            }
-        }
-        return energyStates;
-
-        
+        // TODO: create energy states getter
+        return null;
     }
 
     /**
@@ -361,7 +341,5 @@ public class Generation {
     public void setCellAlivenessStates(Map<Cell, Boolean> cellAlivenessStates) {
         this.cellAlivenessStates = cellAlivenessStates;
     }
-
-
 
 }
