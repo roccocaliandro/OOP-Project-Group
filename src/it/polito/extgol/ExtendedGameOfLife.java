@@ -52,11 +52,11 @@ public class ExtendedGameOfLife {
 
             int aliveNeighbors = c.countAliveNeighbors();
             boolean nextState = c.evolve(aliveNeighbors);
-            if (nextState) {
+            /*if (nextState) {
                 c.setLifePoints(c.getLifePoints()+1);
             } else {
                  c.setLifePoints(c.getLifePoints()-1);
-            }
+            }*/
 
             nextStates.put(c, nextState);
             
@@ -115,11 +115,9 @@ public class ExtendedGameOfLife {
      * @param eventMap  A map from generation index (0-based) to the EventType to trigger;
      *                  if a step is not present in the map, no event is applied that step.
      * @return          The same Game instance, now containing the extended generation history.
-     *  
      */
-    public Game run(Game game, int steps, Map<Integer, EventType> eventMap)  {
-
-        Generation current = game.getStart();
+    public Game run(Game game, int steps, Map<Integer, EventType> eventMap) {
+       Generation current = game.getStart();
         for(int i=0;i<steps;i++){
             EventType event= eventMap.get(i);
             if(event != null){
@@ -139,6 +137,7 @@ public class ExtendedGameOfLife {
             current=next;
         }
         return game;
+
     }
 
     /**
@@ -217,9 +216,9 @@ public class ExtendedGameOfLife {
         return null;
     }
 
-   /*  private final BoardRepository boardRepository = new BoardRepository();
+     private final BoardRepository boardRepository = new BoardRepository();
 
-        public void addBoard(Integer gameId, Integer width, Integer height) throws BoardExistsException {
+       /*  public void addBoard(Integer gameId, Integer width, Integer height) throws BoardExistsException {
         // Validazione parametri
         Objects.requireNonNull(gameId, "Game ID cannot be null");
         Objects.requireNonNull(width, "Width cannot be null");
@@ -251,8 +250,8 @@ public class ExtendedGameOfLife {
         
         // Aggiorna il gioco con la nuova board
         gameRepository.update(game);
-    }*/
-    
+    }
+    */
     /**
      * Adds a board to a game with initial alive cells at specified coordinates.
      * 
@@ -286,8 +285,8 @@ public class ExtendedGameOfLife {
         
         // Aggiorna la board nel database
         boardRepository.update(board);
-    }
-    */
+    }*/
+    
     /**
      * Adds a board with initial cells of specific types.
      * 

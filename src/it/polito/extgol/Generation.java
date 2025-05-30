@@ -83,9 +83,7 @@ public class Generation {
 @MapKeyJoinColumn(name = "cell_id")
 @Column(name = "life_points", nullable = false)
 private Map<Cell, Integer> cellEnergyStates = new HashMap<>();
-
-
-    @Column(name = "event_type")
+@Column(name = "event_type")
     private EventType eventType;
 
     public EventType getEventType() {
@@ -95,6 +93,7 @@ private Map<Cell, Integer> cellEnergyStates = new HashMap<>();
     public void setEventType(EventType eventType) {
         this.eventType = eventType;
     }
+
 
     /**
      * Protected no-argument constructor required by JPA.
@@ -226,7 +225,7 @@ private Map<Cell, Integer> cellEnergyStates = new HashMap<>();
      */
     public Map<Cell, Boolean> snapCells() {
         cellAlivenessStates.clear();
-        cellEnergyStates.clear(); // Nuovo
+    cellEnergyStates.clear(); // Nuovo
     
     for (Tile tile : board.getTiles()) {
         Cell cell = tile.getCell();
@@ -423,7 +422,5 @@ private Map<Cell, Integer> cellEnergyStates = new HashMap<>();
         .filter(cell -> cell != null && cell.isAlive())
         .collect(Collectors.toList());
     }
-
-
 
 }

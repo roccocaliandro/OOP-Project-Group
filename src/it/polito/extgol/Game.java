@@ -256,7 +256,7 @@ public class Game {
             case BLOOD_MOON:
                 if (cell.getMood()==CellMood.VAMPIRE){
 
-                    cell.interact(cell,true); // attiva il morso 
+                    cell.setBite(true);
 
                 }
                 break;
@@ -319,15 +319,15 @@ public class Game {
      *
      * @return a mutable Map from generation step to EventType
      */
-    public Map<Integer, EventType> getEventMapInternal() {
-        Map<Integer, EventType> eventMap = new HashMap<>();
-        for (Generation gen : generations) {
-            if (gen.getEventType() != null) {
-                eventMap.put(gen.getStep(), gen.getEventType());
-            }
+public Map<Integer, EventType> getEventMapInternal() {
+    Map<Integer, EventType> eventMap = new HashMap<>();
+    for (Generation gen : generations) {
+        if (gen.getEventType() != null) {
+            eventMap.put(gen.getStep(), gen.getEventType());
         }
-        return eventMap;
     }
+    return eventMap;
+}
 
     /**
      * Loads the persisted event schedule for the given Game instance.
