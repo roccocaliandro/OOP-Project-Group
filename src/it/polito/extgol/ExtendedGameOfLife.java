@@ -1,7 +1,10 @@
 package it.polito.extgol;
+import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Objects;
+import java.util.List;
 
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.EntityTransaction;
@@ -42,6 +45,38 @@ public class ExtendedGameOfLife {
                 "Generation must have associated Board and Game!");
         }
 
+
+        // --- BEGIN INTERACTION PHASE ---
+        // Get all tiles and sort them to ensure fixed interaction order: top-left, then left-to-right, row by row.
+        List<Tile> sortedTiles = new ArrayList<>(board.getTiles());
+        sortedTiles.sort(Comparator.comparingInt((Tile t) -> t.getCoordinates().getY())
+                                   .thenComparingInt(t -> t.getCoordinates().getX()));
+
+        for (Tile tile1 : sortedTiles) {
+            Cell cell1 = tile1.getCell();
+            if (cell1 != null && cell1.isAlive()) { // Only alive cells interact
+                Coord coord1 = cell1.getCoordinates();
+                // Iterate over neighbors of cell1
+                for (Tile neighborTile : tile1.getNeighbors()) { // tile.getNeighbors() should provide all adjacent tiles
+                    Cell cell2 = neighborTile.getCell();
+                    if (cell2 != null && cell2.isAlive()) { // Interact only with alive neighbors
+                        Coord coord2 = cell2.getCoordinates();
+                        
+                        // Ensure interaction is processed once per pair:
+                        // cell1 interacts with cell2 if cell2 is "later" in the scan order.
+                        boolean cell2IsLater = (coord2.getY() > coord1.getY()) ||
+                                               (coord2.getY() == coord1.getY() && coord2.getX() > coord1.getX());
+                        
+                        if (cell2IsLater) {
+                            cell1.interact(cell2); // Calls the @Override interact(Cell otherCell)
+                        }
+                    }
+                }
+            }
+        }
+        // --- END INTERACTION PHASE ---
+
+        
         // Step 1: Compute next state for each cell based only on current generation state
         Map<Cell, Boolean> nextStates = new HashMap<>();
         for (Tile tile : board.getTiles()) {

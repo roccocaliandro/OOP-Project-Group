@@ -1,11 +1,11 @@
 package it.polito.extgol;
 
+import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
-import jakarta.persistence.Transient;
 
 @Entity
 public class Highlander extends Cell{
-    @Transient
+    @Column
     private int generationCount = 0;
 
     public Highlander(){
@@ -13,10 +13,23 @@ public class Highlander extends Cell{
         this.cellType=CellType.HIGHLANDER;
     }
 
+    public Highlander(Coord tileCoord, Tile t, Board b, Game g) {
+        super(tileCoord, t, b, g);
+        this.cellType = CellType.HIGHLANDER;
+    }
+
      @Override
     public Boolean evolve(int aliveNeighbors) {
+        // Change Mood 
+        if (willBeVampire) {
+            setMood(CellMood.VAMPIRE);
+            willBeVampire = false;
+        }
         // Tile effect 
-        int modifier = tile.getLifePointModifier();
+        int modifier = 0;
+        if (tile != null) { 
+            modifier = tile.getLifePointModifier();
+        }
         this.lifepoints += modifier;
 
         // Start by assuming the cell retains its current state
@@ -49,7 +62,7 @@ public class Highlander extends Cell{
                 this.lifepoints-=1;
             }
             // rebirth situation
-        } else if (willLive){
+        } else if (willLive){ // Dead cell becomes alive
             this.lifepoints=0;
         } 
         // new life condition
@@ -57,19 +70,22 @@ public class Highlander extends Cell{
             willLive = false;
         }
 
-        // Lethal condition
-        if (!willLive){
-            // Within 3 generation
-            if (generationCount<3){
-                willLive=true;
-                generationCount++;
+        // Highlander specific logic
+        if (!willLive) { // If GOL rules + lifepoints condition would make the cell dead
+            if (this.isAlive) { // Apply Highlander ability only if the cell was alive
+                if (generationCount < 3) {
+                    willLive = true; // Highlander survives
+                    generationCount++;
+                } else {
+                    // Ability exhausted, cell dies
+                    generationCount = 0;
+                }
             } else {
-                //actual death
-                generationCount=0;
+                // already dead
+                generationCount = 0;
             }
-        } else {
-            // not lethal conditions
-            generationCount=0;
+        } else { // Cell will live based on GOL rules + lifepoints (survived or respawned)
+            generationCount = 0; // Reset counter as ability was not needed or cell respawned normally
         }
 
         return willLive;
@@ -80,4 +96,7 @@ public class Highlander extends Cell{
      public void setType(CellType t) {
         this.cellType=t;
     }
+
+    public int getGenerationCount() { return generationCount; }
+    public void setGenerationCount(int count) { this.generationCount = count; }
 }

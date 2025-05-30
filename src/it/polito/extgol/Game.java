@@ -263,7 +263,16 @@ public class Game {
      * @param coordinates the list of cell coordinates to update
      */
     public void setMoods(CellMood mood, List<Coord> coordinates) {
-        // TODO: implement moods assignment for specified coordinates
+        for (Coord coord : coordinates){
+            Tile tile = board.getTile(coord);
+            if (tile != null) {
+                Cell cell = tile.getCell();
+                if (cell != null) {
+                    cell.setMood(mood);
+                    
+                }
+            }
+        }
     }
 
     /**

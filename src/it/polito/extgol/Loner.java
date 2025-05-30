@@ -7,11 +7,21 @@ public class Loner extends Cell{
 
     public Loner(){
         super();
-        this.cellType=CellType.LONER;
+        this.cellType = CellType.LONER;
+    }
+
+    public Loner(Coord tileCoord, Tile t, Board b, Game g) {
+        super(tileCoord, t, b, g);
+        this.cellType = CellType.LONER;
     }
 
      @Override
     public Boolean evolve(int aliveNeighbors) {
+        // Change Mood 
+        if (willBeVampire) {
+            setMood(CellMood.VAMPIRE);
+            willBeVampire = false;
+        }
         // Tile effect 
         int modifier = tile.getLifePointModifier();
         this.lifepoints += modifier;

@@ -1,12 +1,5 @@
 package it.polito.extgol;
 
-import java.util.HashSet;
-import java.util.Set;
-
-import jakarta.persistence.AttributeOverride;
-import jakarta.persistence.AttributeOverrides;
-import jakarta.persistence.CascadeType;
-import jakarta.persistence.Column;
 import jakarta.persistence.Embedded;
 import jakarta.persistence.Entity;
 import jakarta.persistence.FetchType;
@@ -16,14 +9,21 @@ import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.OneToOne;
+import jakarta.persistence.CascadeType;
+import jakarta.persistence.Column;
 import jakarta.persistence.Transient;
+
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.Set;
+import java.util.List;
 
 /**
  * Entity representing a single square on the Game of Life board.
  * Holds coordinate position, occupying Cell, and link back to its Board.
  */
 @Entity
-public class Tile {
+public class Tile implements Interactable {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -31,44 +31,40 @@ public class Tile {
 
     /** Coordinates of the tile on the board. */
     @Embedded
-    @AttributeOverrides({
-        @AttributeOverride(name = "x",
-            column = @Column(name = "tile_x", nullable = false)),
-        @AttributeOverride(name = "y",
-            column = @Column(name = "tile_y", nullable = false))
-    })
     private Coord tileCoord;
 
     /** Reference to the board containing this tile. */
-    @ManyToOne(optional = false, fetch = FetchType.LAZY)
+    @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "board_id", nullable = false)
     private Board board;
 
     /** Reference to the owning game. */
-    @ManyToOne(fetch = FetchType.LAZY, optional = false)
-    @JoinColumn(name = "game_id", nullable = false, updatable = false)
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "game_id", nullable = false)
     private Game game;
-
+    
     /**
      * The cell occupying this tile.
      */
     @OneToOne(
       cascade = CascadeType.ALL,
       orphanRemoval = true,
-      fetch = FetchType.LAZY
+      fetch = FetchType.EAGER
     )
-    @JoinColumn(name = "cell_id", nullable = false, unique = true)
+    @JoinColumn(name = "cell_id", referencedColumnName = "id")
     private Cell cell;
 
     /** Neighboring tiles for interactions. Not persisted. */
     @Transient
-    private Set<Tile> neighbors = new HashSet<Tile>();
+    private Set<Tile> neighbors = new HashSet<>();
+
+    @Column(name = "life_point_modifier")
+    private int lifePointModifier = 0;
 
     /**
      * Default constructor required by JPA.
      */
-    public Tile() {
-    }
+    public Tile() {}
 
     /**
      * Constructs a tile at the given coordinates,
@@ -76,11 +72,11 @@ public class Tile {
      * @param x column index (0-based)
      * @param y row index (0-based)
      */
-    public Tile(int x, int y, Board b, Game g) {
-        this.tileCoord = new Coord(x,y);
-        this.board = b;
-        this.game = g;
-        this.cell = new Cell(this.tileCoord, this, b, g);
+    public Tile(int x, int y, Board board, Game game) {
+        this.tileCoord = new Coord(x, y);
+        this.board = board;
+        this.game = game;
+        this.cell = new Cell(this.tileCoord, this, this.board, this.game); 
     }
 
     /**
@@ -142,8 +138,8 @@ public class Tile {
      *
      * @return a Set of adjacent Tile instances
      */
-    public Set<Tile> getNeighbors() {
-        return this.neighbors;
+    public List<Tile> getNeighbors() {
+        return List.copyOf(this.neighbors);
     }
 
     /**
@@ -192,9 +188,24 @@ public class Tile {
      *
      * @return the integer modifier to a cell’s lifePoints when evolving
      */
-    public Integer getLifePointModifier() {
-        // TODO Auto-generated method stub
-        return 0;
+    public int getLifePointModifier() {
+        return lifePointModifier;
+    }
+
+    /**
+     * Sets the life point modifier for this tile.
+     *
+     * @param modifier the integer value to set as the lifePoints modifier
+     */
+    public void setLifePointModifier(int modifier) {
+        this.lifePointModifier = modifier;
+    }
+
+    @Override
+    public void interact(Cell targetCell) {
+        // The primary interaction of a Tile with its Cell (lifePointModifier)
+        // is handled within the Cell's evolve method.
+        // This method is present to fulfill the Interactable interface contract.
     }
 
 }

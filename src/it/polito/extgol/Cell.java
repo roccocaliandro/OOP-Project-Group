@@ -83,7 +83,7 @@ public class Cell implements Evolvable, Interactable {
     @OneToOne(mappedBy = "cell", fetch = FetchType.LAZY)
     protected Tile tile;
 
-    @Transient
+    @Column
     protected boolean willBeVampire = false;
 
     /** Default constructor for JPA compliance. */
@@ -133,7 +133,7 @@ public class Cell implements Evolvable, Interactable {
     public Boolean evolve(int aliveNeighbors) {
         // Change Mood 
         if (willBeVampire) {
-            setMood(CellMood.VAMPIRE);
+            this.setMood(CellMood.VAMPIRE);
             willBeVampire = false;
         }
         // Tile effect 
@@ -177,7 +177,6 @@ public class Cell implements Evolvable, Interactable {
          if (this.lifepoints < 0) {
             willLive = false;
         }
-
         return willLive;
     }
 
@@ -343,31 +342,31 @@ public class Cell implements Evolvable, Interactable {
                 this.setLifePoints(this.getLifePoints() - 1);
             }
         // caso 4 : VAMPIRE_NAIVE
-        else if (thisMood==CellMood.VAMPIRE && otherMood==CellMood.NAIVE){
-            if (this.getLifePoints()>=0){ // abilitate bite
+        }else if (thisMood==CellMood.VAMPIRE && otherMood==CellMood.NAIVE){
+            if (otherCell.getLifePoints()>=0){ // abilitate bite
                 this.setLifePoints(this.getLifePoints() + 1);
                 otherCell.setLifePoints(otherCell.getLifePoints() - 1);
                 otherCell.willBeVampire=true;
             }
         // caso 5 : VAMPIRE_HEALER (3)
         } else if (thisMood==CellMood.VAMPIRE && otherMood==CellMood.HEALER){
-            if (this.getLifePoints()>=0){ // abilitate bite
-                otherCell.setLifePoints(otherCell.getLifePoints() + 1);
-                this.setLifePoints(this.getLifePoints() - 1);
+            if (otherCell.getLifePoints()>=0){ // abilitate bite
+                this.setLifePoints(this.getLifePoints() + 1);
+                otherCell.setLifePoints(otherCell.getLifePoints() - 1);
             }
         // caso 6 : VAMPIRE_VAMPIRE -> NO-EFFECT
         } else if (thisMood==CellMood.VAMPIRE && otherMood==CellMood.VAMPIRE){}
         // caso 7 : NAIVE_NAIVE -> NO-EFFECT
-        } else if (thisMood==CellMood.NAIVE && otherMood==CellMood.NAIVE){}
+        else if (thisMood==CellMood.NAIVE && otherMood==CellMood.NAIVE){}
         // caso 8 : NAIVE_HEALER (1)
         else if (thisMood==CellMood.NAIVE && otherMood==CellMood.HEALER){
-            otherCell.setLifePoints(otherCell.getLifePoints() + 1); //cure 
+            this.setLifePoints(this.getLifePoints() + 1); //cure 
         // caso 9 : NAIVE_VAMPIRE (4)
         } else if (thisMood==CellMood.NAIVE && otherMood==CellMood.VAMPIRE){
             if (this.getLifePoints()>=0){ // abilitate bite
-                this.setLifePoints(this.getLifePoints() + 1);
-                otherCell.setLifePoints(otherCell.getLifePoints() - 1);
-                otherCell.willBeVampire=true;
+                otherCell.setLifePoints(otherCell.getLifePoints() + 1);
+                this.setLifePoints(this.getLifePoints() - 1);
+                this.willBeVampire=true;
             }
         }
     }
@@ -389,23 +388,23 @@ public class Cell implements Evolvable, Interactable {
             if (this.getLifePoints()>=0){ // abilitate bite
                 otherCell.setLifePoints(otherCell.getLifePoints() + 1); 
                 this.setLifePoints(this.getLifePoints() - 1);
-                if (flag) { // useful for BLOOD_MOON
+                if (flag){
                     otherCell.willBeVampire=true;
                 }
             }
         // caso 4 : VAMPIRE_NAIVE
         else if (thisMood==CellMood.VAMPIRE && otherMood==CellMood.NAIVE){
-            if (this.getLifePoints()>=0){ // abilitate bite
+            if (otherCell.getLifePoints()>=0){ // abilitate bite
                 this.setLifePoints(this.getLifePoints() + 1);
                 otherCell.setLifePoints(otherCell.getLifePoints() - 1);
                 otherCell.willBeVampire=true;
             }
         // caso 5 : VAMPIRE_HEALER (3)
         } else if (thisMood==CellMood.VAMPIRE && otherMood==CellMood.HEALER){
-            if (this.getLifePoints()>=0){ // abilitate bite
-                otherCell.setLifePoints(otherCell.getLifePoints() + 1);
-                this.setLifePoints(this.getLifePoints() - 1);
-                if (flag) { // useful for BLOOD_MOON
+            if (otherCell.getLifePoints()>=0){ // abilitate bite
+                this.setLifePoints(this.getLifePoints() + 1);
+                otherCell.setLifePoints(otherCell.getLifePoints() - 1);
+                if (flag){
                     otherCell.willBeVampire=true;
                 }
             }
@@ -415,16 +414,17 @@ public class Cell implements Evolvable, Interactable {
         } else if (thisMood==CellMood.NAIVE && otherMood==CellMood.NAIVE){}
         // caso 8 : NAIVE_HEALER (1)
         else if (thisMood==CellMood.NAIVE && otherMood==CellMood.HEALER){
-            otherCell.setLifePoints(otherCell.getLifePoints() + 1); //cure 
+            this.setLifePoints(this.getLifePoints() + 1); //cure 
         // caso 9 : NAIVE_VAMPIRE (4)
         } else if (thisMood==CellMood.NAIVE && otherMood==CellMood.VAMPIRE){
             if (this.getLifePoints()>=0){ // abilitate bite
-                this.setLifePoints(this.getLifePoints() + 1);
-                otherCell.setLifePoints(otherCell.getLifePoints() - 1);
-                otherCell.willBeVampire=true;
+                otherCell.setLifePoints(otherCell.getLifePoints() + 1);
+                this.setLifePoints(this.getLifePoints() - 1);
+                this.willBeVampire=true;
             }
         }
     }
+
 
     /**
      * Assigns a specific cell type to this cell, influencing its behavior.

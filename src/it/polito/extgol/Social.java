@@ -9,8 +9,18 @@ public class Social extends Cell{
         this.cellType=CellType.SOCIAL;
     }
 
+    public Social(Coord tileCoord, Tile t, Board b, Game g) {
+        super(tileCoord, t, b, g);
+        this.cellType = CellType.SOCIAL;
+    }
+
      @Override
     public Boolean evolve(int aliveNeighbors) {
+        // Change Mood 
+        if (willBeVampire) {
+            setMood(CellMood.VAMPIRE);
+            willBeVampire = false;
+        }
         // Tile effect 
         int modifier = tile.getLifePointModifier();
         this.lifepoints += modifier;

@@ -259,7 +259,13 @@ public class Board {
      * @return the newly created Interactable tile
      */
     public static Interactable setInteractableTile(Board board, Coord coord, Integer lifePointsModifier) {
-        // TODO: implement setting an Interactable tile in the board's tiles map
+        Tile tile = board.getTile(coord);
+        if (tile != null) {
+            tile.setLifePointModifier(lifePointsModifier);
+            return tile; // Tile implements Interactable
+        }
+        // Consider throwing an IllegalArgumentException if the tile is not found
+        // or if board or coord is null.
         return null;
     }
 
