@@ -45,13 +45,11 @@ public class ExtendedGameOfLife {
                 "Generation must have associated Board and Game!");
         }
 
-
         // --- BEGIN INTERACTION PHASE ---
         // Get all tiles and sort them to ensure fixed interaction order: top-left, then left-to-right, row by row.
         List<Tile> sortedTiles = new ArrayList<>(board.getTiles());
         sortedTiles.sort(Comparator.comparingInt((Tile t) -> t.getCoordinates().getY())
                                    .thenComparingInt(t -> t.getCoordinates().getX()));
-
         for (Tile tile1 : sortedTiles) {
             Cell cell1 = tile1.getCell();
             if (cell1 != null && cell1.isAlive()) { // Only alive cells interact

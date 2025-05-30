@@ -241,37 +241,7 @@ public class Game {
      * @param cell  the Cell instance to which the event should be applied
      */
        public void unrollEvent(EventType event, Cell cell)  {
-        
-        switch(event){
-            case CATACLYSM:
-                cell.setLifePoints(0);
-                break;
-            case FAMINE:
-                cell.setLifePoints(cell.getLifePoints() -1 );
-                break;
-            case BLOOM:
-                cell.setLifePoints(cell.getLifePoints() +2 );
-                break;
-            case BLOOD_MOON:
-                if (cell.getMood()==CellMood.VAMPIRE){
-
-                    cell.interact(cell,true); // attiva il morso 
-
-                }
-                break;
-            case SANCTUARY:
-                if(cell.getMood() == CellMood.HEALER )
-                    cell.setLifePoints(cell.getLifePoints()+1);
-                if (cell.getMood() == CellMood.VAMPIRE ){
-                    //cell.setMood(CellMood.NAIVE);
-                    setMood(CellMood.NAIVE, (List<Coord>) cell.getCoordinates());
-                }
-
-                break;
-            default:
-                //throw new ExtendedGameOfLifeException("Unknown event type: " + event);
-            
-        }
+       
     }
 
 
