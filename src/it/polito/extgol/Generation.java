@@ -215,7 +215,7 @@ private Map<Cell, Integer> cellEnergyStates = new HashMap<>();
      */
     public Map<Cell, Boolean> snapCells() {
         cellAlivenessStates.clear();
-    cellEnergyStates.clear(); // Nuovo
+        cellEnergyStates.clear(); // Nuovo
     
     for (Tile tile : board.getTiles()) {
         Cell cell = tile.getCell();
