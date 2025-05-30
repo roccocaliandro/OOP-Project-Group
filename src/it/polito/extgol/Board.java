@@ -411,15 +411,16 @@ public class Board {
      * @return a Map from generation step index to its IntSummaryStatistics
      */
    public Map<Integer, IntSummaryStatistics> getTimeSeriesStats(int fromStep, int toStep) {
-        return game.getGenerations().stream()
+       return game.getGenerations().stream()
     .filter(gen -> gen.getStep() >= fromStep && gen.getStep() <= toStep)
     .sorted(Comparator.comparingInt(Generation::getStep))
     .collect(Collectors.toMap(
         Generation::getStep,
         gen -> {
+            Map<Cell, Integer> energyStates = gen.getEnergyStates(); // Ora usa lo snapshot salvato
             Set<Cell> aliveCells = gen.getAliveCells();
             return aliveCells.stream()
-                .mapToInt(Cell::getLifePoints) // Usa direttamente i lifePoints della cella
+                .mapToInt(cell -> energyStates.get(cell)) // Usa l'energia salvata per quella generazione
                 .summaryStatistics();
         },
         (oldValue, newValue) -> oldValue,

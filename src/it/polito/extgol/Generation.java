@@ -215,15 +215,17 @@ private Map<Cell, Integer> cellEnergyStates = new HashMap<>();
      */
     public Map<Cell, Boolean> snapCells() {
         cellAlivenessStates.clear();
-        cellEnergyStates.clear(); 
-        for (Tile tile : board.getTiles()) {
-            Cell cell = tile.getCell();
-            if (cell == null) {
-                throw new IllegalStateException("Each tile should hold a cell!");
-            }
-            cellAlivenessStates.put(cell, cell.isAlive());
+    cellEnergyStates.clear(); // Nuovo
+    
+    for (Tile tile : board.getTiles()) {
+        Cell cell = tile.getCell();
+        if (cell == null) {
+            throw new IllegalStateException("Each tile should hold a cell!");
         }
-        return Map.copyOf(cellAlivenessStates);
+        cellAlivenessStates.put(cell, cell.isAlive());
+        cellEnergyStates.put(cell, cell.getLifePoints()); // Nuovo
+    }
+    return Map.copyOf(cellAlivenessStates);
     }
 
     /**
@@ -363,11 +365,7 @@ private Map<Cell, Integer> cellEnergyStates = new HashMap<>();
      * @return a Map from Cell to its Integer lifePoints value
      */
     public Map<Cell, Integer> getEnergyStates() {
-         Map<Cell, Integer> energyMap = new HashMap<>();
-        for (Cell cell : cellAlivenessStates.keySet()) {
-        energyMap.put(cell, cell.getLifePoints()); // ← Energia ATTUALE, non storica
-    }
-    return energyMap;
+        return Map.copyOf(cellEnergyStates);
     }
 
     /**
@@ -377,14 +375,11 @@ private Map<Cell, Integer> cellEnergyStates = new HashMap<>();
      *         = dead)
      */
     public Map<Cell, Boolean> getCellAlivenessStates() {
-        return cellAlivenessStates.entrySet()
-            .stream()
-            .collect(Collectors.toMap(
-                Map.Entry::getKey,   // Cell
-                Map.Entry::getValue  // Boolean
-            ));
+        return Map.copyOf(cellAlivenessStates);
     }
-
+    /*public void setCellEnergyStates(Map<Cell, Integer> cellEnergyStates) {
+    this.cellEnergyStates = cellEnergyStates;
+    }*/
     /**
      * Retrieves the current mood of each cell in this generation.
      *
