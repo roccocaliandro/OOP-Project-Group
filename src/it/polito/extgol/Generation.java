@@ -85,6 +85,17 @@ public class Generation {
 private Map<Cell, Integer> cellEnergyStates = new HashMap<>();
 
 
+    @Column(name = "event_type")
+    private EventType eventType;
+
+    public EventType getEventType() {
+        return eventType;
+    }
+
+    public void setEventType(EventType eventType) {
+        this.eventType = eventType;
+    }
+
     /**
      * Protected no-argument constructor required by JPA.
      *
@@ -412,5 +423,7 @@ private Map<Cell, Integer> cellEnergyStates = new HashMap<>();
         .filter(cell -> cell != null && cell.isAlive())
         .collect(Collectors.toList());
     }
+
+
 
 }

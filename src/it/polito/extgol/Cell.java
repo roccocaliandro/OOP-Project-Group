@@ -80,6 +80,11 @@ public class Cell implements Evolvable, Interactable {
     @Column(name = "cell_mood", nullable = false)
     private CellMood mood = CellMood.NAIVE;
 
+    
+    @Transient
+    protected boolean willBeVampire = false;
+
+
     /** Default constructor for JPA compliance. */
     public Cell() {
     }
@@ -314,8 +319,8 @@ private void updateLifePoints(boolean willSurviveByConway) {
      */
     
     public int getLifePoints() {
-    return lifepoints;  // Use the persistent field
-}
+        return lifepoints;
+    }
 
 // Update the updateLifePoints method:
     /**
@@ -324,8 +329,19 @@ private void updateLifePoints(boolean willSurviveByConway) {
      * @param lifePoints the new number of life points to assign to the cell
      */
     public void setLifePoints(int lifePoints) {
-    this.lifepoints = lifePoints;  // Use the persistent field
-}
+        if (lifePoints >= 0) {
+            isAlive = true; // viva
+            lifepoints= lifePoints;
+        } else if (lifepoints ==-1){
+            isAlive = false; 
+        }
+        else {
+            lifepoints = -1;
+            isAlive = false;
+        }
+        }
+        
+    
 
     /**
      * Implements the interact() method of Interactable to
@@ -387,9 +403,59 @@ private void updateLifePoints(boolean willSurviveByConway) {
                Objects.equals(board, cell.board);
     }
 
-    @Override
-    public int hashCode() {
-        return Objects.hash(cellCoord, board);
+    public void interact(Cell otherCell, boolean flag) {
+        // Works if both cells are alive
+        if (!(this.isAlive() && otherCell.isAlive()))
+            return;
+        CellMood thisMood = this.getMood();
+        CellMood otherMood = otherCell.getMood();
+        // caso 1 : HEALER_NAIVE
+        if (thisMood==CellMood.HEALER && otherMood==CellMood.NAIVE){
+            otherCell.setLifePoints(otherCell.getLifePoints() + 1); // cure
+        } 
+        // caso 2 : HEALER_HEALER -> NO-EFFECT
+        else if (thisMood==CellMood.HEALER && otherMood==CellMood.HEALER){}
+        // caso 3 : HEALER_VAMPIRE
+        else if (thisMood==CellMood.HEALER && otherMood==CellMood.VAMPIRE){
+            if (this.getLifePoints()>=0){ // abilitate bite
+                otherCell.setLifePoints(otherCell.getLifePoints() + 1); 
+                this.setLifePoints(this.getLifePoints() - 1);
+                if (flag) { // useful for BLOOD_MOON
+                    otherCell.willBeVampire=true;
+                }
+            }
+        // caso 4 : VAMPIRE_NAIVE
+        else if (thisMood==CellMood.VAMPIRE && otherMood==CellMood.NAIVE){
+            if (this.getLifePoints()>=0){ // abilitate bite
+                this.setLifePoints(this.getLifePoints() + 1);
+                otherCell.setLifePoints(otherCell.getLifePoints() - 1);
+                otherCell.willBeVampire=true;
+            }
+        // caso 5 : VAMPIRE_HEALER (3)
+        } else if (thisMood==CellMood.VAMPIRE && otherMood==CellMood.HEALER){
+            if (this.getLifePoints()>=0){ // abilitate bite
+                otherCell.setLifePoints(otherCell.getLifePoints() + 1);
+                this.setLifePoints(this.getLifePoints() - 1);
+                if (flag) { // useful for BLOOD_MOON
+                    otherCell.willBeVampire=true;
+                }
+            }
+        // caso 6 : VAMPIRE_VAMPIRE -> NO-EFFECT
+        } else if (thisMood==CellMood.VAMPIRE && otherMood==CellMood.VAMPIRE){}
+        // caso 7 : NAIVE_NAIVE -> NO-EFFECT
+        } else if (thisMood==CellMood.NAIVE && otherMood==CellMood.NAIVE){}
+        // caso 8 : NAIVE_HEALER (1)
+        else if (thisMood==CellMood.NAIVE && otherMood==CellMood.HEALER){
+            otherCell.setLifePoints(otherCell.getLifePoints() + 1); //cure 
+        // caso 9 : NAIVE_VAMPIRE (4)
+        } else if (thisMood==CellMood.NAIVE && otherMood==CellMood.VAMPIRE){
+            if (this.getLifePoints()>=0){ // abilitate bite
+                this.setLifePoints(this.getLifePoints() + 1);
+                otherCell.setLifePoints(otherCell.getLifePoints() - 1);
+                otherCell.willBeVampire=true;
+            }
+        }
     }
-    
+
+
 }

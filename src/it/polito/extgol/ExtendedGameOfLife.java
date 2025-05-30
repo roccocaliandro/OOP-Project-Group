@@ -52,8 +52,14 @@ public class ExtendedGameOfLife {
 
             int aliveNeighbors = c.countAliveNeighbors();
             boolean nextState = c.evolve(aliveNeighbors);
+            if (nextState) {
+                c.setLifePoints(c.getLifePoints()+1);
+            } else {
+                 c.setLifePoints(c.getLifePoints()-1);
+            }
 
             nextStates.put(c, nextState);
+            
         }
 
         // Step 2: Instantiate the next Generation based on current
@@ -109,10 +115,30 @@ public class ExtendedGameOfLife {
      * @param eventMap  A map from generation index (0-based) to the EventType to trigger;
      *                  if a step is not present in the map, no event is applied that step.
      * @return          The same Game instance, now containing the extended generation history.
+     *  
      */
-    public Game run(Game game, int steps, Map<Integer, EventType> eventMap) {
-        // TODO: implement for R3
-        return null;
+    public Game run(Game game, int steps, Map<Integer, EventType> eventMap)  {
+
+        Generation current = game.getStart();
+        for(int i=0;i<steps;i++){
+            EventType event= eventMap.get(i);
+            if(event != null){
+                for(Tile t: game.getBoard().getTiles() ){
+                    
+                    Cell c =t.getCell();
+                    if(c!= null && c.isAlive()) {
+                        game.unrollEvent(event, c);
+
+                    }
+                }
+            }       
+
+            Generation next= evolve(current);
+            game.addGeneration(next);
+            next.setEventType(event);
+            current=next;
+        }
+        return game;
     }
 
     /**
