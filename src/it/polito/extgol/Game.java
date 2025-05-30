@@ -256,7 +256,7 @@ public class Game {
             case BLOOD_MOON:
                 if (cell.getMood()==CellMood.VAMPIRE){
 
-                    cell.interact(cell,true); // attiva il morso 
+                    cell.setBite(true);
 
                 }
                 break;

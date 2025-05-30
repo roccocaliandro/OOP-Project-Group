@@ -74,6 +74,9 @@ public class Cell implements Evolvable, Interactable {
     @Transient
     protected boolean willBeVampire = false;
 
+    @Transient
+    protected boolean bite = false;
+
 
     /** Default constructor for JPA compliance. */
     public Cell() {
@@ -327,7 +330,7 @@ public class Cell implements Evolvable, Interactable {
         return null;
     }
 
-    public void interact(Cell otherCell, boolean flag) {
+    public void interact(Cell otherCell) {
         // Works if both cells are alive
         if (!(this.isAlive() && otherCell.isAlive()))
             return;
@@ -344,8 +347,8 @@ public class Cell implements Evolvable, Interactable {
             if (this.getLifePoints()>=0){ // abilitate bite
                 otherCell.setLifePoints(otherCell.getLifePoints() + 1); 
                 this.setLifePoints(this.getLifePoints() - 1);
-                if (flag) { // useful for BLOOD_MOON
-                    otherCell.willBeVampire=true;
+                if (this.bite== true) { // useful for BLOOD_MOON
+                    otherCell.setWillBeVampire(true);
                 }
             }
         // caso 4 : VAMPIRE_NAIVE
@@ -360,8 +363,8 @@ public class Cell implements Evolvable, Interactable {
             if (this.getLifePoints()>=0){ // abilitate bite
                 otherCell.setLifePoints(otherCell.getLifePoints() + 1);
                 this.setLifePoints(this.getLifePoints() - 1);
-                if (flag) { // useful for BLOOD_MOON
-                    otherCell.willBeVampire=true;
+                if (this.bite== true) { // useful for BLOOD_MOON
+                    otherCell.setWillBeVampire(true);
                 }
             }
         // caso 6 : VAMPIRE_VAMPIRE -> NO-EFFECT
@@ -379,6 +382,18 @@ public class Cell implements Evolvable, Interactable {
                 otherCell.willBeVampire=true;
             }
         }
+    }
+
+       private boolean getBite() {
+       return bite;
+    }
+
+    public void setBite(boolean b) {
+        this.bite=true;
+    }
+
+       private void setWillBevampire(boolean b) {
+        this.willBeVampire= b;
     }
 
 
