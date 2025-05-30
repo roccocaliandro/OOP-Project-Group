@@ -72,7 +72,7 @@ public class Generation {
     @Column(name = "event_type")
     private EventType eventType;
 
-        public EventType getEventType() {
+    public EventType getEventType() {
         return eventType;
     }
 
