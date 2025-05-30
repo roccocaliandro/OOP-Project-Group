@@ -297,10 +297,6 @@ public class Cell implements Evolvable, Interactable {
      *
      * @param cell the Cell object to interact with
      */
-    @Override
-    public void interact(Cell otherCell) {
-        // TODO Auto-generated method stub
-    }
 
     /**
      * Assigns a specific cell type to this cell, influencing its behavior.
@@ -330,6 +326,7 @@ public class Cell implements Evolvable, Interactable {
         return null;
     }
 
+    @Override
     public void interact(Cell otherCell) {
         // Works if both cells are alive
         if (!(this.isAlive() && otherCell.isAlive()))
@@ -347,8 +344,8 @@ public class Cell implements Evolvable, Interactable {
             if (this.getLifePoints()>=0){ // abilitate bite
                 otherCell.setLifePoints(otherCell.getLifePoints() + 1); 
                 this.setLifePoints(this.getLifePoints() - 1);
-                if (this.bite== true) { // useful for BLOOD_MOON
-                    otherCell.setWillBeVampire(true);
+                if (this.bite == true) { // useful for BLOOD_MOON
+                    otherCell.willBeVampire=true;
                 }
             }
         // caso 4 : VAMPIRE_NAIVE
@@ -363,8 +360,8 @@ public class Cell implements Evolvable, Interactable {
             if (this.getLifePoints()>=0){ // abilitate bite
                 otherCell.setLifePoints(otherCell.getLifePoints() + 1);
                 this.setLifePoints(this.getLifePoints() - 1);
-                if (this.bite== true) { // useful for BLOOD_MOON
-                    otherCell.setWillBeVampire(true);
+                if (this.bite == true) { // useful for BLOOD_MOON
+                    otherCell.willBeVampire=true;
                 }
             }
         // caso 6 : VAMPIRE_VAMPIRE -> NO-EFFECT
@@ -384,16 +381,12 @@ public class Cell implements Evolvable, Interactable {
         }
     }
 
-       private boolean getBite() {
+    private boolean getBite() {
        return bite;
     }
 
     public void setBite(boolean b) {
         this.bite=true;
-    }
-
-       private void setWillBevampire(boolean b) {
-        this.willBeVampire= b;
     }
 
 
