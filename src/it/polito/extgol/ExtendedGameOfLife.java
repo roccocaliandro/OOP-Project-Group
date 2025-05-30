@@ -61,7 +61,6 @@ public class ExtendedGameOfLife {
                     Cell cell2 = neighborTile.getCell();
                     if (cell2 != null && cell2.isAlive()) { // Interact only with alive neighbors
                         Coord coord2 = cell2.getCoordinates();
-                        
                         // Ensure interaction is processed once per pair:
                         // cell1 interacts with cell2 if cell2 is "later" in the scan order.
                         boolean cell2IsLater = (coord2.getY() > coord1.getY()) ||

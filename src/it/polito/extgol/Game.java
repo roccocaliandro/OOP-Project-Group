@@ -240,9 +240,40 @@ public class Game {
      * @param event the EventType to apply
      * @param cell  the Cell instance to which the event should be applied
      */
-    public void unrollEvent(EventType event, Cell cell) {
-        // TODO: implement event application logic
+       public void unrollEvent(EventType event, Cell cell)  {
+        
+        switch(event){
+            case CATACLYSM:
+                cell.setLifePoints(0);
+                break;
+            case FAMINE:
+                cell.setLifePoints(cell.getLifePoints() -1 );
+                break;
+            case BLOOM:
+                cell.setLifePoints(cell.getLifePoints() +2 );
+                break;
+            case BLOOD_MOON:
+                if (cell.getMood()==CellMood.VAMPIRE){
+
+                    cell.interact(cell,true); // attiva il morso 
+
+                }
+                break;
+            case SANCTUARY:
+                if(cell.getMood() == CellMood.HEALER )
+                    cell.setLifePoints(cell.getLifePoints()+1);
+                if (cell.getMood() == CellMood.VAMPIRE ){
+                    //cell.setMood(CellMood.NAIVE);
+                    setMood(CellMood.NAIVE, (List<Coord>) cell.getCoordinates());
+                }
+
+                break;
+            default:
+                //throw new ExtendedGameOfLifeException("Unknown event type: " + event);
+            
+        }
     }
+
 
     /**
      * Sets the given mood for all cells at the specified coordinates.
@@ -258,7 +289,7 @@ public class Game {
     /**
      * Assigns a common mood to multiple cells in one operation.
      * Currently unimplemented; will throw an exception until provided.
-     *
+     *  
      * @param mood        the CellMood to set (e.g., VAMPIRE)
      * @param coordinates the list of cell coordinates to update
      */
@@ -269,7 +300,7 @@ public class Game {
                 Cell cell = tile.getCell();
                 if (cell != null) {
                     cell.setMood(mood);
-                    
+
                 }
             }
         }

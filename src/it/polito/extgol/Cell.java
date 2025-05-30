@@ -86,6 +86,9 @@ public class Cell implements Evolvable, Interactable {
     @Column
     protected boolean willBeVampire = false;
 
+    @Column
+    protected boolean inBloodMoon = false;
+
     /** Default constructor for JPA compliance. */
     public Cell() {
     }
@@ -192,6 +195,13 @@ public class Cell implements Evolvable, Interactable {
         return List.copyOf(tile.getNeighbors());
     }
 
+    public boolean getInBloodMoon(){
+        return this.inBloodMoon;
+    }
+
+    public void setInBloodMoon(boolean flag){
+        this.inBloodMoon=flag;
+    }
     /**
      * Counts the number of live cells adjacent to this cell’s tile.
      *
@@ -340,6 +350,9 @@ public class Cell implements Evolvable, Interactable {
             if (this.getLifePoints()>=0){ // abilitate bite
                 otherCell.setLifePoints(otherCell.getLifePoints() + 1); 
                 this.setLifePoints(this.getLifePoints() - 1);
+                if (inBloodMoon){
+                    this.willBeVampire=true;
+                }
             }
         // caso 4 : VAMPIRE_NAIVE
         }else if (thisMood==CellMood.VAMPIRE && otherMood==CellMood.NAIVE){
@@ -353,65 +366,14 @@ public class Cell implements Evolvable, Interactable {
             if (otherCell.getLifePoints()>=0){ // abilitate bite
                 this.setLifePoints(this.getLifePoints() + 1);
                 otherCell.setLifePoints(otherCell.getLifePoints() - 1);
+                if (inBloodMoon){
+                    otherCell.willBeVampire=true;
+                }
             }
         // caso 6 : VAMPIRE_VAMPIRE -> NO-EFFECT
         } else if (thisMood==CellMood.VAMPIRE && otherMood==CellMood.VAMPIRE){}
         // caso 7 : NAIVE_NAIVE -> NO-EFFECT
         else if (thisMood==CellMood.NAIVE && otherMood==CellMood.NAIVE){}
-        // caso 8 : NAIVE_HEALER (1)
-        else if (thisMood==CellMood.NAIVE && otherMood==CellMood.HEALER){
-            this.setLifePoints(this.getLifePoints() + 1); //cure 
-        // caso 9 : NAIVE_VAMPIRE (4)
-        } else if (thisMood==CellMood.NAIVE && otherMood==CellMood.VAMPIRE){
-            if (this.getLifePoints()>=0){ // abilitate bite
-                otherCell.setLifePoints(otherCell.getLifePoints() + 1);
-                this.setLifePoints(this.getLifePoints() - 1);
-                this.willBeVampire=true;
-            }
-        }
-    }
-
-    public void interact(Cell otherCell, boolean flag) {
-        // Works if both cells are alive
-        if (!(this.isAlive() && otherCell.isAlive()))
-            return;
-        CellMood thisMood = this.getMood();
-        CellMood otherMood = otherCell.getMood();
-        // caso 1 : HEALER_NAIVE
-        if (thisMood==CellMood.HEALER && otherMood==CellMood.NAIVE){
-            otherCell.setLifePoints(otherCell.getLifePoints() + 1); // cure
-        } 
-        // caso 2 : HEALER_HEALER -> NO-EFFECT
-        else if (thisMood==CellMood.HEALER && otherMood==CellMood.HEALER){}
-        // caso 3 : HEALER_VAMPIRE
-        else if (thisMood==CellMood.HEALER && otherMood==CellMood.VAMPIRE){
-            if (this.getLifePoints()>=0){ // abilitate bite
-                otherCell.setLifePoints(otherCell.getLifePoints() + 1); 
-                this.setLifePoints(this.getLifePoints() - 1);
-                if (flag){
-                    otherCell.willBeVampire=true;
-                }
-            }
-        // caso 4 : VAMPIRE_NAIVE
-        else if (thisMood==CellMood.VAMPIRE && otherMood==CellMood.NAIVE){
-            if (otherCell.getLifePoints()>=0){ // abilitate bite
-                this.setLifePoints(this.getLifePoints() + 1);
-                otherCell.setLifePoints(otherCell.getLifePoints() - 1);
-                otherCell.willBeVampire=true;
-            }
-        // caso 5 : VAMPIRE_HEALER (3)
-        } else if (thisMood==CellMood.VAMPIRE && otherMood==CellMood.HEALER){
-            if (otherCell.getLifePoints()>=0){ // abilitate bite
-                this.setLifePoints(this.getLifePoints() + 1);
-                otherCell.setLifePoints(otherCell.getLifePoints() - 1);
-                if (flag){
-                    otherCell.willBeVampire=true;
-                }
-            }
-        // caso 6 : VAMPIRE_VAMPIRE -> NO-EFFECT
-        } else if (thisMood==CellMood.VAMPIRE && otherMood==CellMood.VAMPIRE){}
-        // caso 7 : NAIVE_NAIVE -> NO-EFFECT
-        } else if (thisMood==CellMood.NAIVE && otherMood==CellMood.NAIVE){}
         // caso 8 : NAIVE_HEALER (1)
         else if (thisMood==CellMood.NAIVE && otherMood==CellMood.HEALER){
             this.setLifePoints(this.getLifePoints() + 1); //cure 
