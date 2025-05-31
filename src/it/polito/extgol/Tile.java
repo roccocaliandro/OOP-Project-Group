@@ -1,6 +1,8 @@
 package it.polito.extgol;
 
+import java.util.ArrayList;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Objects;
 import java.util.Set;
 
@@ -17,14 +19,7 @@ import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.OneToOne;
-import jakarta.persistence.CascadeType;
-import jakarta.persistence.Column;
 import jakarta.persistence.Transient;
-
-import java.util.ArrayList;
-import java.util.HashSet;
-import java.util.Set;
-import java.util.List;
 
 /**
  * Entity representing a single square on the Game of Life board.
@@ -203,34 +198,37 @@ public class Tile implements Interactable {
      *
      * @return the integer modifier to a cell’s lifePoints when evolving
      */
-    public int getLifePointModifier() {
-        return lifePointModifier;
-    }
+
 
     /**
      * Sets the life point modifier for this tile.
      *
      * @param modifier the integer value to set as the lifePoints modifier
      */
-    public void setLifePointModifier(int modifier) {
-        this.lifePointModifier = modifier;
+    public void setLifePointModifier(Integer modifier) {
+        this.lifepointsModifier = modifier;
     }
 
+    public Integer getLifePointModifier(){
+        return this.lifepointsModifier;
+    }
+/* 
     @Override
     public void interact(Cell targetCell) {
         // The primary interaction of a Tile with its Cell (lifePointModifier)
         // is handled within the Cell's evolve method.
         // This method is present to fulfill the Interactable interface contract.
-    }
+    } */
 
 
-    @Override
+      @Override
     public void interact(Cell other) {
         if (cell != null && cell.isAlive() && lifepointsModifier != 0) {
         int currentLifePoints = cell.getLifePoints();
         cell.setLifePoints(currentLifePoints + lifepointsModifier);
         }
     }
+
     @Override
 public boolean equals(Object o) {
     if (this == o) return true;

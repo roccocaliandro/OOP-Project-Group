@@ -254,11 +254,7 @@ public class Game {
                 cell.setLifePoints(cell.getLifePoints() +2 );
                 break;
             case BLOOD_MOON:
-                if (cell.getMood()==CellMood.VAMPIRE){
-
-                    cell.setBite(true);
-
-                }
+                cell.setInBloodMoon(true);
                 break;
             case SANCTUARY:
                 if(cell.getMood() == CellMood.HEALER )

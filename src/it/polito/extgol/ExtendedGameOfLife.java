@@ -84,12 +84,6 @@ public class ExtendedGameOfLife {
 
             int aliveNeighbors = c.countAliveNeighbors();
             boolean nextState = c.evolve(aliveNeighbors);
-            /*if (nextState) {
-                c.setLifePoints(c.getLifePoints()+1);
-            } else {
-                 c.setLifePoints(c.getLifePoints()-1);
-            }*/
-            // togliere per non bloccare i test R2
             nextStates.put(c, nextState);
             
         }

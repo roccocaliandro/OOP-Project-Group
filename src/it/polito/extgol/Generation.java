@@ -72,20 +72,12 @@ public class Generation {
     @MapKeyJoinColumn(name = "cell_id")
     @Column(name = "is_alive", nullable = false)
     private Map<Cell, Boolean> cellAlivenessStates = new HashMap<>();
+
     /**
- * Persistent map of each Cell to its energy state at this generation.
- * Keys are Cell entities; values are their lifePoints at this generation.
- */
-@ElementCollection(fetch = FetchType.LAZY)
-@CollectionTable(name = "generation_energy_state", joinColumns = {
-        @JoinColumn(name = "generation_id", referencedColumnName = "id"),
-        @JoinColumn(name = "game_id", referencedColumnName = "game_id"),
-        @JoinColumn(name = "board_id", referencedColumnName = "board_id")
-})
-@MapKeyJoinColumn(name = "cell_id")
-@Column(name = "life_points", nullable = false)
-private Map<Cell, Integer> cellEnergyStates = new HashMap<>();
-@Column(name = "event_type")
+     * The type of event that occurred in this generation, if any.
+     */
+    @Enumerated(EnumType.STRING)
+    @Column(name = "event_type", nullable = true)
     private EventType eventType;
 
     public EventType getEventType() {
@@ -259,7 +251,7 @@ private Map<Cell, Integer> cellEnergyStates = new HashMap<>();
      *         state
      * @throws ExtendedGameOfLifeException if any Tile does not contain a Cell
      */
-    public Map<Cell, Boolean> snapCells() {
+   public Map<Cell, Boolean> snapCells() {
         cellAlivenessStates.clear();
         cellEnergyStates.clear(); // Also snap energy states
         cellMoodStates.clear(); // Also snap mood states
@@ -272,11 +264,10 @@ private Map<Cell, Integer> cellEnergyStates = new HashMap<>();
             cellEnergyStates.put(cell, cell.getLifePoints()); // Snap energy
             cellMoodStates.put(cell, cell.getMood()); // Snap mood
         }
-        cellAlivenessStates.put(cell, cell.isAlive());
-        cellEnergyStates.put(cell, cell.getLifePoints()); // Nuovo
+        return Map.copyOf(cellAlivenessStates);
     }
-    return Map.copyOf(cellAlivenessStates);
-    }
+
+
 
     /**
      * Retrieves all cells that are marked as alive in this generation’s snapshot.
@@ -413,15 +404,6 @@ private Map<Cell, Integer> cellEnergyStates = new HashMap<>();
         game.addGeneration(init, 0);
         return init;
     }
-    
-    // Cattura lo stato di tutte le celle
-    init.snapCells();
-    
-    // Aggiunge la generazione al gioco
-    game.addGeneration(init, 0);
-    
-    return init;
-}
     
 
     /**

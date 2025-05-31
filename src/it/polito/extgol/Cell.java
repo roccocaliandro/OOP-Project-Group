@@ -83,20 +83,6 @@ public class Cell implements Evolvable, Interactable {
     /** Back-reference: Tile owns the foreign key mapping. */
     @OneToOne(mappedBy = "cell", fetch = FetchType.LAZY)
     protected Tile tile;
-    @Enumerated(EnumType.STRING)
-    @Column(name = "cell_type", nullable = false)
-    private CellType type = CellType.BASIC;
-
-    @Enumerated(EnumType.STRING)
-    @Column(name = "cell_mood", nullable = false)
-    private CellMood mood = CellMood.NAIVE;
-    // 1
-    @Transient
-    protected boolean willBeVampire = false;
-
-    @Transient
-    protected boolean bite = false;
-    //1
 
     @Column
     protected boolean willBeVampire = false;
@@ -198,55 +184,6 @@ public class Cell implements Evolvable, Interactable {
         return willLive;
     }
     
-    // Determina lo stato finale: sopravvive per Conway E ha energia sufficiente
-    boolean willBeAlive;
-    if (willSurviveByConway) {
-        // Se Conway dice che dovrebbe vivere, controlla anche l'energia
-        willBeAlive = (this.getLifePoints() >= 0);
-    } else {
-        // Se Conway dice che dovrebbe morire, muore indipendentemente dall'energia
-        willBeAlive = false;
-    }
-    
-    // Non aggiornare lo stato qui - viene fatto dal simulatore
-    return willBeAlive;
-}
-
-/**
- * Determina se la cella sopravvive secondo le regole classiche di Conway
- */
-private boolean determineConwaySurvival(int aliveNeighbors) {
-    if (this.isAlive()) {
-        // Cella viva: sopravvive con 2 o 3 vicini vivi
-        return aliveNeighbors == 2 || aliveNeighbors == 3;
-    } else {
-        // Cella morta: rinasce con esattamente 3 vicini vivi
-        return aliveNeighbors == 3;
-    }
-}
-
-/**
- * Aggiorna i lifePoints secondo le regole specificate
- */
-private void updateLifePoints(boolean willSurviveByConway) {
-    if (this.isAlive()) {
-        // Cella attualmente viva
-        if (willSurviveByConway) {
-            // Sopravvive: incrementa lifePoints di 1
-            this.lifepoints += 1;
-        } else {
-            // Muore secondo Conway: decrementa lifePoints di 1
-            this.lifepoints -= 1;
-        }
-    } else {
-        // Cella attualmente morta
-        if (willSurviveByConway) {
-            // Rinasce: resetta lifePoints a 0
-            this.lifepoints = 0;
-        }
-        // Se rimane morta, non aggiorna i lifePoints
-    }
-}
     /**
      * Retrieves all tiles adjacent to this cell's tile.
      *
