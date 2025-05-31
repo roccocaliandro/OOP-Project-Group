@@ -1,6 +1,7 @@
 package it.polito.extgol;
 
 import java.util.HashSet;
+import java.util.Objects;
 import java.util.Set;
 
 import jakarta.persistence.AttributeOverride;
@@ -23,7 +24,7 @@ import jakarta.persistence.Transient;
  * Holds coordinate position, occupying Cell, and link back to its Board.
  */
 @Entity
-public class Tile {
+public class Tile implements Interactable {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -63,6 +64,9 @@ public class Tile {
     /** Neighboring tiles for interactions. Not persisted. */
     @Transient
     private Set<Tile> neighbors = new HashSet<Tile>();
+    //persisted lifepoints Modifier (default 0) 
+    @Column(name="lifepoints_modifier",nullable = false)
+    protected Integer lifepointsModifier=0;
 
     /**
      * Default constructor required by JPA.
@@ -116,8 +120,15 @@ public class Tile {
      * @param cell the Cell to assign to this tile, or null to clear it
      */
     public void setCell(Cell cell) {
-        this.cell = cell;
+    if (cell == null) {
+        if (this.cell != null) {
+            this.cell.setTile(null);
+        }
+    } else {
+        cell.setTile(this);
     }
+    this.cell = cell;
+}
 
     /**
      * Checks whether this tile currently hosts a live cell.
@@ -192,9 +203,33 @@ public class Tile {
      *
      * @return the integer modifier to a cell’s lifePoints when evolving
      */
-    public Integer getLifePointModifier() {
-        // TODO Auto-generated method stub
-        return 0;
+    public void setLifePointsModifier(Integer lifepointsModifier){
+        this.lifepointsModifier=lifepointsModifier;
     }
+    public Integer getLifePointModifier() {
+        return lifepointsModifier;//lifePointModifier;
+    }
+
+
+    @Override
+    public void interact(Cell other) {
+        if (cell != null && cell.isAlive() && lifepointsModifier != 0) {
+        int currentLifePoints = cell.getLifePoints();
+        cell.setLifePoints(currentLifePoints + lifepointsModifier);
+        }
+    }
+    @Override
+public boolean equals(Object o) {
+    if (this == o) return true;
+    if (o == null || getClass() != o.getClass()) return false;
+    Tile tile = (Tile) o;
+    return Objects.equals(tileCoord, tile.tileCoord) && 
+           Objects.equals(board, tile.board);
+}
+
+    @Override
+public int hashCode() {
+    return Objects.hash(tileCoord, board);
+}
 
 }

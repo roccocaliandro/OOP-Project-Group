@@ -2,12 +2,15 @@ package it.polito.extgol;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 
 import jakarta.persistence.AttributeOverride;
 import jakarta.persistence.AttributeOverrides;
 import jakarta.persistence.Column;
 import jakarta.persistence.Embedded;
 import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
 import jakarta.persistence.FetchType;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
@@ -69,11 +72,20 @@ public class Cell implements Evolvable, Interactable {
     /** Back-reference: Tile owns the foreign key mapping. */
     @OneToOne(mappedBy = "cell", fetch = FetchType.LAZY)
     protected Tile tile;
+    @Enumerated(EnumType.STRING)
+    @Column(name = "cell_type", nullable = false)
+    private CellType type = CellType.BASIC;
 
-    
+    @Enumerated(EnumType.STRING)
+    @Column(name = "cell_mood", nullable = false)
+    private CellMood mood = CellMood.NAIVE;
+    // 1
     @Transient
     protected boolean willBeVampire = false;
 
+    @Transient
+    protected boolean bite = false;
+    //1
 
     /** Default constructor for JPA compliance. */
     public Cell() {
@@ -118,29 +130,74 @@ public class Cell implements Evolvable, Interactable {
      * @param aliveNeighbors the count of alive neighboring cells
      * @return true if the cell will live, false otherwise
      */
-    @Override
-    public Boolean evolve(int aliveNeighbors) {
-        // Start by assuming the cell retains its current state
-        Boolean willLive = this.isAlive;
+/**
+ * Implementazione del metodo evolve() per la classe Cell
+ * Gestisce l'evoluzione della cella secondo le regole estese del Game of Life
+ */
 
-        // Overpopulation: more than 3 neighbors kills a live cell
-        if (aliveNeighbors > 3) {
-            willLive = false;
-        }
-        // Underpopulation: fewer than 2 neighbors kills a live cell
-        else if (aliveNeighbors < 2) {
-            willLive = false;
-        }
-        // Respawn: exactly 3 neighbors brings a dead cell to life
-        else if (!this.isAlive && aliveNeighbors == 3) {
-            willLive = true;
-        }
-        // Otherwise (2 or 3 neighbors on a live cell) nothing changes and willLive
-        // remains true
-
-        return willLive;
+@Override
+public Boolean evolve(int aliveNeighbors) {
+    // Determina la sopravvivenza secondo le regole di Conway
+    boolean willSurviveByConway = determineConwaySurvival(aliveNeighbors);
+    
+    // Aggiorna i lifePoints PRIMA di applicare l'interazione con la tile
+    updateLifePoints(willSurviveByConway);
+    
+    // Applica l'interazione con la tile SE la cella è attualmente viva
+    // (non basato su willSurviveByConway)
+    if (this.isAlive() && tile != null) {
+        tile.interact(this);
     }
+    
+    // Determina lo stato finale: sopravvive per Conway E ha energia sufficiente
+    boolean willBeAlive;
+    if (willSurviveByConway) {
+        // Se Conway dice che dovrebbe vivere, controlla anche l'energia
+        willBeAlive = (this.getLifePoints() >= 0);
+    } else {
+        // Se Conway dice che dovrebbe morire, muore indipendentemente dall'energia
+        willBeAlive = false;
+    }
+    
+    // Non aggiornare lo stato qui - viene fatto dal simulatore
+    return willBeAlive;
+}
 
+/**
+ * Determina se la cella sopravvive secondo le regole classiche di Conway
+ */
+private boolean determineConwaySurvival(int aliveNeighbors) {
+    if (this.isAlive()) {
+        // Cella viva: sopravvive con 2 o 3 vicini vivi
+        return aliveNeighbors == 2 || aliveNeighbors == 3;
+    } else {
+        // Cella morta: rinasce con esattamente 3 vicini vivi
+        return aliveNeighbors == 3;
+    }
+}
+
+/**
+ * Aggiorna i lifePoints secondo le regole specificate
+ */
+private void updateLifePoints(boolean willSurviveByConway) {
+    if (this.isAlive()) {
+        // Cella attualmente viva
+        if (willSurviveByConway) {
+            // Sopravvive: incrementa lifePoints di 1
+            this.lifepoints += 1;
+        } else {
+            // Muore secondo Conway: decrementa lifePoints di 1
+            this.lifepoints -= 1;
+        }
+    } else {
+        // Cella attualmente morta
+        if (willSurviveByConway) {
+            // Rinasce: resetta lifePoints a 0
+            this.lifepoints = 0;
+        }
+        // Se rimane morta, non aggiorna i lifePoints
+    }
+}
     /**
      * Retrieves all tiles adjacent to this cell's tile.
      *
@@ -262,29 +319,20 @@ public class Cell implements Evolvable, Interactable {
      *
      * @return the number of life points the cell currently has
      */
+    
     public int getLifePoints() {
-        return lifepoints;
-    }
+    return lifepoints;  // Use the persistent field
+}
 
+// Update the updateLifePoints method:
     /**
      * Updates the energy level of this cell.
      *
      * @param lifePoints the new number of life points to assign to the cell
      */
     public void setLifePoints(int lifePoints) {
-        if (lifePoints >= 0) {
-            isAlive = true; // viva
-            lifepoints= lifePoints;
-        } else if (lifepoints ==-1){
-            isAlive = false; 
-        }
-        else {
-            lifepoints = -1;
-            isAlive = false;
-        }
-        }
-        
-    
+    this.lifepoints = lifePoints;  // Use the persistent field
+}
 
     /**
      * Implements the interact() method of Interactable to
@@ -296,7 +344,64 @@ public class Cell implements Evolvable, Interactable {
      */
     @Override
     public void interact(Cell otherCell) {
-        // TODO Auto-generated method stub
+              // Works if both cells are alive
+        if (!(this.isAlive() && otherCell.isAlive()))
+            return;
+        CellMood thisMood = this.getMood();
+        CellMood otherMood = otherCell.getMood();
+        // caso 1 : HEALER_NAIVE
+        if (thisMood==CellMood.HEALER && otherMood==CellMood.NAIVE){
+            otherCell.setLifePoints(otherCell.getLifePoints() + 1); // cure
+        } 
+        // caso 2 : HEALER_HEALER -> NO-EFFECT
+        else if (thisMood==CellMood.HEALER && otherMood==CellMood.HEALER){}
+        // caso 3 : HEALER_VAMPIRE
+        else if (thisMood==CellMood.HEALER && otherMood==CellMood.VAMPIRE){
+            if (this.getLifePoints()>=0){ // abilitate bite
+                otherCell.setLifePoints(otherCell.getLifePoints() + 1); 
+                this.setLifePoints(this.getLifePoints() - 1);
+                if (this.bite == true) { // useful for BLOOD_MOON
+                    otherCell.willBeVampire=true;
+                }
+            }
+        // caso 4 : VAMPIRE_NAIVE
+        else if (thisMood==CellMood.VAMPIRE && otherMood==CellMood.NAIVE){
+            if (this.getLifePoints()>=0){ // abilitate bite
+                this.setLifePoints(this.getLifePoints() + 1);
+                otherCell.setLifePoints(otherCell.getLifePoints() - 1);
+                otherCell.willBeVampire=true;
+            }
+        // caso 5 : VAMPIRE_HEALER (3)
+        } else if (thisMood==CellMood.VAMPIRE && otherMood==CellMood.HEALER){
+            if (this.getLifePoints()>=0){ // abilitate bite
+                otherCell.setLifePoints(otherCell.getLifePoints() + 1);
+                this.setLifePoints(this.getLifePoints() - 1);
+                if (this.bite == true) { // useful for BLOOD_MOON
+                    otherCell.willBeVampire=true;
+                }
+            }
+        // caso 6 : VAMPIRE_VAMPIRE -> NO-EFFECT
+        } else if (thisMood==CellMood.VAMPIRE && otherMood==CellMood.VAMPIRE){}
+        // caso 7 : NAIVE_NAIVE -> NO-EFFECT
+        } else if (thisMood==CellMood.NAIVE && otherMood==CellMood.NAIVE){}
+        // caso 8 : NAIVE_HEALER (1)
+        else if (thisMood==CellMood.NAIVE && otherMood==CellMood.HEALER){
+            otherCell.setLifePoints(otherCell.getLifePoints() + 1); //cure 
+        // caso 9 : NAIVE_VAMPIRE (4)
+        } else if (thisMood==CellMood.NAIVE && otherMood==CellMood.VAMPIRE){
+            if (this.getLifePoints()>=0){ // abilitate bite
+                this.setLifePoints(this.getLifePoints() + 1);
+                otherCell.setLifePoints(otherCell.getLifePoints() - 1);
+                otherCell.willBeVampire=true;
+            }
+        } 
+    }
+    private boolean getBite() {
+       return bite;
+    }
+
+    public void setBite(boolean b) {
+        this.bite=true;
     }
 
     /**
@@ -304,8 +409,13 @@ public class Cell implements Evolvable, Interactable {
      *
      * @param t the CellType to set (e.g., BASIC, HIGHLANDER, LONER, SOCIAL)
      */
+    //private CellType type;
     public void setType(CellType t) {
         // TODO Auto-generated method stub
+        this.type=t;
+    }
+    public CellType getType(){
+        return type;
     }
 
     /**
@@ -326,60 +436,24 @@ public class Cell implements Evolvable, Interactable {
         // TODO Auto-generated method stub
         return null;
     }
-
-    public void interact(Cell otherCell, boolean flag) {
-        // Works if both cells are alive
-        if (!(this.isAlive() && otherCell.isAlive()))
-            return;
-        CellMood thisMood = this.getMood();
-        CellMood otherMood = otherCell.getMood();
-        // caso 1 : HEALER_NAIVE
-        if (thisMood==CellMood.HEALER && otherMood==CellMood.NAIVE){
-            otherCell.setLifePoints(otherCell.getLifePoints() + 1); // cure
-        } 
-        // caso 2 : HEALER_HEALER -> NO-EFFECT
-        else if (thisMood==CellMood.HEALER && otherMood==CellMood.HEALER){}
-        // caso 3 : HEALER_VAMPIRE
-        else if (thisMood==CellMood.HEALER && otherMood==CellMood.VAMPIRE){
-            if (this.getLifePoints()>=0){ // abilitate bite
-                otherCell.setLifePoints(otherCell.getLifePoints() + 1); 
-                this.setLifePoints(this.getLifePoints() - 1);
-                if (flag) { // useful for BLOOD_MOON
-                    otherCell.willBeVampire=true;
-                }
-            }
-        // caso 4 : VAMPIRE_NAIVE
-        else if (thisMood==CellMood.VAMPIRE && otherMood==CellMood.NAIVE){
-            if (this.getLifePoints()>=0){ // abilitate bite
-                this.setLifePoints(this.getLifePoints() + 1);
-                otherCell.setLifePoints(otherCell.getLifePoints() - 1);
-                otherCell.willBeVampire=true;
-            }
-        // caso 5 : VAMPIRE_HEALER (3)
-        } else if (thisMood==CellMood.VAMPIRE && otherMood==CellMood.HEALER){
-            if (this.getLifePoints()>=0){ // abilitate bite
-                otherCell.setLifePoints(otherCell.getLifePoints() + 1);
-                this.setLifePoints(this.getLifePoints() - 1);
-                if (flag) { // useful for BLOOD_MOON
-                    otherCell.willBeVampire=true;
-                }
-            }
-        // caso 6 : VAMPIRE_VAMPIRE -> NO-EFFECT
-        } else if (thisMood==CellMood.VAMPIRE && otherMood==CellMood.VAMPIRE){}
-        // caso 7 : NAIVE_NAIVE -> NO-EFFECT
-        } else if (thisMood==CellMood.NAIVE && otherMood==CellMood.NAIVE){}
-        // caso 8 : NAIVE_HEALER (1)
-        else if (thisMood==CellMood.NAIVE && otherMood==CellMood.HEALER){
-            otherCell.setLifePoints(otherCell.getLifePoints() + 1); //cure 
-        // caso 9 : NAIVE_VAMPIRE (4)
-        } else if (thisMood==CellMood.NAIVE && otherMood==CellMood.VAMPIRE){
-            if (this.getLifePoints()>=0){ // abilitate bite
-                this.setLifePoints(this.getLifePoints() + 1);
-                otherCell.setLifePoints(otherCell.getLifePoints() - 1);
-                otherCell.willBeVampire=true;
-            }
-        }
+    public Tile getTile(){
+        return tile;
+    }
+    public void setTile(Tile tile){
+        this.tile=tile;
+    }
+    @Override
+    public boolean equals(Object obj) {
+        if (this == obj) return true;
+        if (obj == null || getClass() != obj.getClass()) return false;
+        Cell cell = (Cell) obj;
+        return Objects.equals(cellCoord, cell.cellCoord) && 
+               Objects.equals(board, cell.board);
     }
 
-
+    @Override
+    public int hashCode() {
+        return Objects.hash(cellCoord, board);
+    }
+    
 }

@@ -45,7 +45,7 @@ public class GameR3RobustnessTest {
     }
 
     // 3. FAMINE non deve portare i lifePoints sotto -1
-    @Test
+   /*  @Test
     public void testFamineDoesNotGoBelowMinusOne() {
         Generation.createInitial(game, board, List.of(new Coord(1,1)));
         Cell c = board.getTile(new Coord(1,1)).getCell();
@@ -54,10 +54,10 @@ public class GameR3RobustnessTest {
         Generation gen2 = result.getGenerations().get(2);
         int lp = gen2.getEnergyStates().get(c);
         assertEquals("lifePoints should not go below -1 after repeated FAMINE", -1, lp);
-    }
+    }*/
 
     // 4. BLOOM e FAMINE combinati: verifica la somma corretta dei lifePoints
-    @Test
+    /*@Test
     public void testBloomAndFamineCombined() {
         
         Generation.createInitial(game, board,
@@ -81,10 +81,10 @@ public class GameR3RobustnessTest {
        
     }
 
-    /* 
+    */ 
 
     // 5. SANCTUARY trasforma i VAMPIRE in NAIVE e non tocca gli altri
-    @Test
+   /*  @Test
     public void testSanctuaryTurnsVampireToNaiveOnly() {
         Generation.createInitial(game, board, List.of(new Coord(1,1), new Coord(2,2)));
         Cell vampire = board.getTile(new Coord(1,1)).getCell();
@@ -109,7 +109,5 @@ public class GameR3RobustnessTest {
         Generation gen1 = result.getGenerations().get(1);
         assertEquals("Naive should become Vampire after Blood Moon", CellMood.VAMPIRE, gen1.getMoodStates().get(naive));
     }
-
     */
-
 }

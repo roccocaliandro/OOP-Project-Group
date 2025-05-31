@@ -1,5 +1,7 @@
 package it.polito.extgol;
 
+import java.util.Collection;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -68,8 +70,20 @@ public class Generation {
     @MapKeyJoinColumn(name = "cell_id")
     @Column(name = "is_alive", nullable = false)
     private Map<Cell, Boolean> cellAlivenessStates = new HashMap<>();
-
-    @Column(name = "event_type")
+    /**
+ * Persistent map of each Cell to its energy state at this generation.
+ * Keys are Cell entities; values are their lifePoints at this generation.
+ */
+@ElementCollection(fetch = FetchType.LAZY)
+@CollectionTable(name = "generation_energy_state", joinColumns = {
+        @JoinColumn(name = "generation_id", referencedColumnName = "id"),
+        @JoinColumn(name = "game_id", referencedColumnName = "game_id"),
+        @JoinColumn(name = "board_id", referencedColumnName = "board_id")
+})
+@MapKeyJoinColumn(name = "cell_id")
+@Column(name = "life_points", nullable = false)
+private Map<Cell, Integer> cellEnergyStates = new HashMap<>();
+@Column(name = "event_type")
     private EventType eventType;
 
     public EventType getEventType() {
@@ -79,6 +93,7 @@ public class Generation {
     public void setEventType(EventType eventType) {
         this.eventType = eventType;
     }
+
 
     /**
      * Protected no-argument constructor required by JPA.
@@ -157,16 +172,25 @@ public class Generation {
      * @return a new Generation representing step 0 with the given cells alive
      */
     public static Generation createInitial(Game game, Board board, List<Coord> aliveCells) {
-        Objects.requireNonNull(game, "Game cannot be null");
-        Objects.requireNonNull(board, "Board cannot be null");
-        Objects.requireNonNull(aliveCells, "aliveCells cannot be null");
+            Objects.requireNonNull(game, "Game cannot be null");
+    Objects.requireNonNull(board, "Board cannot be null");
+    Objects.requireNonNull(aliveCells, "aliveCoords cannot be null");
 
-        game.clearGenerations();
-        Generation init = new Generation(game, board, 0);
-        init.setState(aliveCells, true);
-        init.snapCells();
-        game.addGeneration(init, 0);
-        return init;
+    game.clearGenerations();
+    Generation init = new Generation(game, board, 0);
+    
+    // Set all specified cells as alive
+    for (Coord coord : aliveCells) {
+        Tile tile = board.getTile(coord);
+        if (tile != null) {
+            Cell cell = tile.getCell();
+            cell.setAlive(true);
+        }
+    }
+    
+    init.snapCells();
+    game.addGeneration(init, 0);
+    return init;
     }
 
     /**
@@ -201,14 +225,17 @@ public class Generation {
      */
     public Map<Cell, Boolean> snapCells() {
         cellAlivenessStates.clear();
-        for (Tile tile : board.getTiles()) {
-            Cell cell = tile.getCell();
-            if (cell == null) {
-                throw new IllegalStateException("Each tile should hold a cell!");
-            }
-            cellAlivenessStates.put(cell, cell.isAlive());
+    cellEnergyStates.clear(); // Nuovo
+    
+    for (Tile tile : board.getTiles()) {
+        Cell cell = tile.getCell();
+        if (cell == null) {
+            throw new IllegalStateException("Each tile should hold a cell!");
         }
-        return Map.copyOf(cellAlivenessStates);
+        cellAlivenessStates.put(cell, cell.isAlive());
+        cellEnergyStates.put(cell, cell.getLifePoints()); // Nuovo
+    }
+    return Map.copyOf(cellAlivenessStates);
     }
 
     /**
@@ -305,9 +332,41 @@ public class Generation {
      * @throws ExtendedGameOfLifeException if game, board, or cellTypesMap is null
      */
     public static Generation createInitial(Game game, Board board, Map<Coord, CellType> cellTypesMap) {
-        // TODO: create specialized factory
-        return null;
+    Objects.requireNonNull(game, "Game cannot be null");
+    Objects.requireNonNull(board, "Board cannot be null");
+    Objects.requireNonNull(cellTypesMap, "cellTypesMap cannot be null");
+
+    // Pulisce le generazioni esistenti nel gioco
+    game.clearGenerations();
+    
+    // Crea la nuova generazione iniziale (step 0)
+    Generation init = new Generation(game, board, 0);
+    
+    // Itera su tutte le coordinate specificate nella mappa
+    for (Map.Entry<Coord, CellType> entry : cellTypesMap.entrySet()) {
+        Coord coord = entry.getKey();
+        CellType type = entry.getValue();
+        
+        // Ottiene la tile alla coordinata specificata
+        Tile tile = board.getTile(coord);
+        if (tile != null) {
+            Cell cell = tile.getCell();
+            
+            // Imposta il tipo della cella e la rende viva
+            cell.setType(type);
+            cell.setAlive(true);
+        }
     }
+    
+    // Cattura lo stato di tutte le celle
+    init.snapCells();
+    
+    // Aggiunge la generazione al gioco
+    game.addGeneration(init, 0);
+    
+    return init;
+}
+    
 
     /**
      * Retrieves the current energy (lifePoints) values for all cells in this
@@ -316,17 +375,7 @@ public class Generation {
      * @return a Map from Cell to its Integer lifePoints value
      */
     public Map<Cell, Integer> getEnergyStates() {
-
-        Map<Cell, Integer> energyStates = new HashMap<>();
-        for (Tile tile : board.getTiles()) {
-            Cell cell = tile.getCell();
-            if (cell != null) {
-                energyStates.put(cell, cell.getLifePoints());
-            }
-        }
-        return energyStates;
-
-        
+        return Map.copyOf(cellEnergyStates);
     }
 
     /**
@@ -336,10 +385,11 @@ public class Generation {
      *         = dead)
      */
     public Map<Cell, Boolean> getCellAlivenessStates() {
-        // TODO: create aliveness states getter
-        return null;
+        return Map.copyOf(cellAlivenessStates);
     }
-
+    /*public void setCellEnergyStates(Map<Cell, Integer> cellEnergyStates) {
+    this.cellEnergyStates = cellEnergyStates;
+    }*/
     /**
      * Retrieves the current mood of each cell in this generation.
      *
@@ -348,8 +398,11 @@ public class Generation {
      * @throws UnsupportedOperationException until implemented
      */
     public Map<Cell, CellMood> getMoodStates() {
-        // TODO: create mood states getter
-        return null;
+        return cellAlivenessStates.keySet().stream()
+            .collect(Collectors.toUnmodifiableMap(
+                cell -> cell,
+                cell -> cell.getMood()
+            ));
     }
 
     /**
@@ -361,7 +414,13 @@ public class Generation {
     public void setCellAlivenessStates(Map<Cell, Boolean> cellAlivenessStates) {
         this.cellAlivenessStates = cellAlivenessStates;
     }
-
-
+    public Collection<Cell> getCells() {
+        // Prende tutte le tile dalla board, e da ognuna prende la cella
+        if (board == null) return Collections.emptyList();
+        return board.getTiles().stream()
+        .map(Tile::getCell)
+        .filter(cell -> cell != null && cell.isAlive())
+        .collect(Collectors.toList());
+    }
 
 }
