@@ -51,6 +51,7 @@ public class Coord {
     public int getY() {
         return y;
     }
+    
 
     /**
      * Compares this Coord to another for equality.

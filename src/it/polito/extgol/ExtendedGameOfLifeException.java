@@ -1,5 +1,7 @@
 package it.polito.extgol;
 
+import java.util.Objects;
+
 /**
  * Signals error conditions specific to the Extended Game of Life.
  *
@@ -26,4 +28,5 @@ public class ExtendedGameOfLifeException extends Exception {
     public ExtendedGameOfLifeException(String message, Throwable cause) {
         super(message, cause);
     }
+    
 }

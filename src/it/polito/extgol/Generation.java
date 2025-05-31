@@ -1,5 +1,7 @@
 package it.polito.extgol;
 
+import java.util.Collection;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -70,6 +72,30 @@ public class Generation {
     @MapKeyJoinColumn(name = "cell_id")
     @Column(name = "is_alive", nullable = false)
     private Map<Cell, Boolean> cellAlivenessStates = new HashMap<>();
+    /**
+ * Persistent map of each Cell to its energy state at this generation.
+ * Keys are Cell entities; values are their lifePoints at this generation.
+ */
+@ElementCollection(fetch = FetchType.LAZY)
+@CollectionTable(name = "generation_energy_state", joinColumns = {
+        @JoinColumn(name = "generation_id", referencedColumnName = "id"),
+        @JoinColumn(name = "game_id", referencedColumnName = "game_id"),
+        @JoinColumn(name = "board_id", referencedColumnName = "board_id")
+})
+@MapKeyJoinColumn(name = "cell_id")
+@Column(name = "life_points", nullable = false)
+private Map<Cell, Integer> cellEnergyStates = new HashMap<>();
+@Column(name = "event_type")
+    private EventType eventType;
+
+    public EventType getEventType() {
+        return eventType;
+    }
+
+    public void setEventType(EventType eventType) {
+        this.eventType = eventType;
+    }
+
 
     // new 
         /**
@@ -182,16 +208,25 @@ public class Generation {
      * @return a new Generation representing step 0 with the given cells alive
      */
     public static Generation createInitial(Game game, Board board, List<Coord> aliveCells) {
-        Objects.requireNonNull(game, "Game cannot be null");
-        Objects.requireNonNull(board, "Board cannot be null");
-        Objects.requireNonNull(aliveCells, "aliveCells cannot be null");
+            Objects.requireNonNull(game, "Game cannot be null");
+    Objects.requireNonNull(board, "Board cannot be null");
+    Objects.requireNonNull(aliveCells, "aliveCoords cannot be null");
 
-        game.clearGenerations();
-        Generation init = new Generation(game, board, 0);
-        init.setState(aliveCells, true);
-        init.snapCells();
-        game.addGeneration(init, 0);
-        return init;
+    game.clearGenerations();
+    Generation init = new Generation(game, board, 0);
+    
+    // Set all specified cells as alive
+    for (Coord coord : aliveCells) {
+        Tile tile = board.getTile(coord);
+        if (tile != null) {
+            Cell cell = tile.getCell();
+            cell.setAlive(true);
+        }
+    }
+    
+    init.snapCells();
+    game.addGeneration(init, 0);
+    return init;
     }
 
     /**
@@ -237,7 +272,10 @@ public class Generation {
             cellEnergyStates.put(cell, cell.getLifePoints()); // Snap energy
             cellMoodStates.put(cell, cell.getMood()); // Snap mood
         }
-        return Map.copyOf(cellAlivenessStates);
+        cellAlivenessStates.put(cell, cell.isAlive());
+        cellEnergyStates.put(cell, cell.getLifePoints()); // Nuovo
+    }
+    return Map.copyOf(cellAlivenessStates);
     }
 
     /**
@@ -375,6 +413,16 @@ public class Generation {
         game.addGeneration(init, 0);
         return init;
     }
+    
+    // Cattura lo stato di tutte le celle
+    init.snapCells();
+    
+    // Aggiunge la generazione al gioco
+    game.addGeneration(init, 0);
+    
+    return init;
+}
+    
 
     /**
      * Retrieves the current energy (lifePoints) values for all cells in this
@@ -407,7 +455,9 @@ public class Generation {
     public Map<Cell, Boolean> getCellAlivenessStates() {
         return Map.copyOf(cellAlivenessStates);
     }
-
+    /*public void setCellEnergyStates(Map<Cell, Integer> cellEnergyStates) {
+    this.cellEnergyStates = cellEnergyStates;
+    }*/
     /**
      * Retrieves the current mood of each cell in this generation.
      *
@@ -438,6 +488,14 @@ public class Generation {
      */
     public void setCellAlivenessStates(Map<Cell, Boolean> cellAlivenessStates) {
         this.cellAlivenessStates = cellAlivenessStates;
+    }
+    public Collection<Cell> getCells() {
+        // Prende tutte le tile dalla board, e da ognuna prende la cella
+        if (board == null) return Collections.emptyList();
+        return board.getTiles().stream()
+        .map(Tile::getCell)
+        .filter(cell -> cell != null && cell.isAlive())
+        .collect(Collectors.toList());
     }
 
     /**

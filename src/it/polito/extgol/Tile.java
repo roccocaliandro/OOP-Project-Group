@@ -1,5 +1,13 @@
 package it.polito.extgol;
 
+import java.util.HashSet;
+import java.util.Objects;
+import java.util.Set;
+
+import jakarta.persistence.AttributeOverride;
+import jakarta.persistence.AttributeOverrides;
+import jakarta.persistence.CascadeType;
+import jakarta.persistence.Column;
 import jakarta.persistence.Embedded;
 import jakarta.persistence.Entity;
 import jakarta.persistence.FetchType;
@@ -56,10 +64,10 @@ public class Tile implements Interactable {
 
     /** Neighboring tiles for interactions. Not persisted. */
     @Transient
-    private Set<Tile> neighbors = new HashSet<>();
-
-    @Column(name = "life_point_modifier")
-    private int lifePointModifier = 0;
+    private Set<Tile> neighbors = new HashSet<Tile>();
+    //persisted lifepoints Modifier (default 0) 
+    @Column(name="lifepoints_modifier",nullable = false)
+    protected Integer lifepointsModifier=0;
 
     /**
      * Default constructor required by JPA.
@@ -112,8 +120,15 @@ public class Tile implements Interactable {
      * @param cell the Cell to assign to this tile, or null to clear it
      */
     public void setCell(Cell cell) {
-        this.cell = cell;
+    if (cell == null) {
+        if (this.cell != null) {
+            this.cell.setTile(null);
+        }
+    } else {
+        cell.setTile(this);
     }
+    this.cell = cell;
+}
 
     /**
      * Checks whether this tile currently hosts a live cell.
@@ -207,5 +222,27 @@ public class Tile implements Interactable {
         // is handled within the Cell's evolve method.
         // This method is present to fulfill the Interactable interface contract.
     }
+
+
+    @Override
+    public void interact(Cell other) {
+        if (cell != null && cell.isAlive() && lifepointsModifier != 0) {
+        int currentLifePoints = cell.getLifePoints();
+        cell.setLifePoints(currentLifePoints + lifepointsModifier);
+        }
+    }
+    @Override
+public boolean equals(Object o) {
+    if (this == o) return true;
+    if (o == null || getClass() != o.getClass()) return false;
+    Tile tile = (Tile) o;
+    return Objects.equals(tileCoord, tile.tileCoord) && 
+           Objects.equals(board, tile.board);
+}
+
+    @Override
+public int hashCode() {
+    return Objects.hash(tileCoord, board);
+}
 
 }
