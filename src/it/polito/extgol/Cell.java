@@ -140,9 +140,11 @@ public class Cell implements Evolvable, Interactable {
             this.setMood(CellMood.VAMPIRE);
             willBeVampire = false;
         }
-        // Tile effect 
+        // Tile effect: SOLO SE LA CELLA È VIVA
+    if (this.isAlive()) {
         int modifier = tile.getLifePointModifier();
         this.lifepoints += modifier;
+    }
 
         // Start by assuming the cell retains its current state
         Boolean willLive = this.isAlive;
