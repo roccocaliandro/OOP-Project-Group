@@ -1,6 +1,7 @@
 package it.polito.extgol;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -17,10 +18,11 @@ import jakarta.persistence.OneToMany;
 import jakarta.persistence.OneToOne;
 import jakarta.persistence.OrderColumn;
 import jakarta.persistence.Table;
+import jakarta.persistence.Transient;
 
 /**
  * Entity representing a Game of Life simulation instance.
- * 
+ *
  * Maintains the board, generation history, and global event schedule for each
  * simulation. Provides factory methods for classic and extended game setups,
  * as well as operations for evolving and querying game state.
@@ -42,8 +44,8 @@ public class Game {
     /**
      * The board on which this game is played.
      *
-     * One board per game; cascade so the board is persisted/removed along with the game.  
-     * Stored in TILE table as board_id FK.  
+     * One board per game; cascade so the board is persisted/removed along with the game.
+     * Stored in TILE table as board_id FK.
      */
     @OneToOne(
         cascade = CascadeType.ALL,
@@ -56,18 +58,21 @@ public class Game {
 
     /**
      * List of all generations in this game, including the initial.
-     * 
-     * All generations (including initial) in time order.  
+     *
+     * All generations (including initial) in time order.
      * Uses an ORDER_COLUMN so the DB keeps the sequence.
      */
     @OneToMany(
       mappedBy       = "game",
       cascade        = CascadeType.ALL,
       orphanRemoval  = true,
-      fetch          = FetchType.LAZY
+      fetch          = FetchType.EAGER // MODIFICA QUI: CAMBIATO DA LAZY A EAGER
     )
     @OrderColumn(name = "generation_index")
     private List<Generation> generations = new ArrayList<>();
+    @Transient
+    private Map<Integer, EventType> eventMap = new HashMap<>();
+
 
     /**
      * Default constructor for JPA.
@@ -116,7 +121,7 @@ public class Game {
         Board board = new Board(width, height, game);
         game.setBoard(board);
         Generation.createInitial(game, board);
-        
+
         return game;
     }
 
@@ -135,7 +140,7 @@ public class Game {
         Board board = Board.createExtended(width, height, game);
         game.setBoard(board);
         Generation.createInitial(game, board);
-        
+
         return game;
     }
 
@@ -239,37 +244,32 @@ public class Game {
      *
      * @param event the EventType to apply
      * @param cell  the Cell instance to which the event should be applied
-     * 
+     *
      */
     public void unrollEvent(EventType event, Cell cell)  {
-        
-        switch(event){
-            case CATACLYSM:
-                cell.setLifePoints(0);
-                break;
-            case FAMINE:
-                cell.setLifePoints(cell.getLifePoints() -1 );
-                break;
-            case BLOOM:
-                cell.setLifePoints(cell.getLifePoints() +2 );
-                break;
-            case BLOOD_MOON:
-                cell.setInBloodMoon(true);
-                break;
-            case SANCTUARY:
-                if(cell.getMood() == CellMood.HEALER )
-                    cell.setLifePoints(cell.getLifePoints()+1);
-                if (cell.getMood() == CellMood.VAMPIRE ){
-                    //cell.setMood(CellMood.NAIVE);
-                    setMood(CellMood.NAIVE, (List<Coord>) cell.getCoordinates());
-                }
-
-                break;
-            default:
-                //throw new ExtendedGameOfLifeException("Unknown event type: " + event);
-            
-        }
+    switch(event){
+        case CATACLYSM:
+            cell.setLifePoints(0);
+            break;
+        case FAMINE:
+            cell.setLifePoints(cell.getLifePoints() -1 );
+            break;
+        case BLOOM:
+            cell.setLifePoints(cell.getLifePoints() +2 );
+            break;
+        case BLOOD_MOON:
+            if (cell.getMood()==CellMood.VAMPIRE){
+                cell.inBloodMoon = true; // flag usato nella logica di interazione
+            }
+            break;
+        case SANCTUARY:
+            if(cell.getMood() == CellMood.HEALER )
+                cell.setLifePoints(cell.getLifePoints()+1);
+            if(cell.getMood() == CellMood.VAMPIRE )
+                cell.setMood(CellMood.NAIVE); // trasformazione immediata!
+            break;
     }
+}
 
 
     /**
@@ -278,7 +278,7 @@ public class Game {
      *
      * @param mood              the CellMood to assign (NAIVE, HEALER, or VAMPIRE)
      * @param targetCoordinates the list of coordinates of cells to update
-     * 
+     *
      */
     public void setMood(CellMood mood, List<Coord> targetCoordinates) {
 
@@ -295,14 +295,14 @@ public class Game {
                 //throw new ExtendedGameOfLifeException("No tile found at " + coord + " to set mood " + mood);
             }
         }
-        
-        
+
+
     }
 
     /**
      * Assigns a common mood to multiple cells in one operation.
      * Currently unimplemented; will throw an exception until provided.
-     *  
+     *
      * @param mood        the CellMood to set (e.g., VAMPIRE)
      * @param coordinates the list of cell coordinates to update
      */
@@ -325,15 +325,38 @@ public class Game {
      *
      * @return a mutable Map from generation step to EventType
      */
-public Map<Integer, EventType> getEventMapInternal() {
-    Map<Integer, EventType> eventMap = new HashMap<>();
-    for (Generation gen : generations) {
-        if (gen.getEventType() != null) {
-            eventMap.put(gen.getStep(), gen.getEventType());
-        }
+    public Map<Integer, EventType> getEventMapInternal() {
+        return new java.util.AbstractMap<Integer, EventType>() {
+            @Override
+            public EventType put(Integer step, EventType event) {
+                // Crea generazioni mancanti se necessario
+                while (generations.size() <= step) {
+                    Generation gen = new Generation(Game.this, board, generations.size());
+                    generations.add(gen);
+                }
+                Generation gen = generations.get(step);
+                EventType old = gen.getEventType();
+                gen.setEventType(event);
+                return old;
+            }
+            @Override
+            public EventType get(Object key) {
+                if (!(key instanceof Integer)) return null;
+                int step = (Integer) key;
+                if (step < 0 || step >= generations.size()) return null;
+                return generations.get(step).getEventType();
+            }
+            @Override
+            public java.util.Set<Entry<Integer, EventType>> entrySet() {
+                java.util.Set<Entry<Integer, EventType>> set = new java.util.HashSet<>();
+                for (int i = 0; i < generations.size(); i++) {
+                    EventType evt = generations.get(i).getEventType();
+                    if (evt != null) set.add(Map.entry(i, evt));
+                }
+                return set;
+            }
+        };
     }
-    return eventMap;
-}
 
     /**
      * Loads the persisted event schedule for the given Game instance.
@@ -345,15 +368,9 @@ public Map<Integer, EventType> getEventMapInternal() {
      * @return an immutable Map from generation step to EventType
      */
     public static Map<Integer, EventType> loadEvents(Game game) {
-        Map<Integer, EventType> events = new HashMap<>();
-        for (Generation gen : game.getGenerations()) {
-            if (gen.getEventType() != null) {
-                events.put(gen.getStep(), gen.getEventType());
-            }
-        }
-        return events;
+       // Con FetchType.EAGER sulle 'generations', l'istanza 'game' passata
+       // avrà la sua collezione 'generations' già caricata,
+       // anche se l'EntityManager è stato chiuso dopo il find.
+       return Collections.unmodifiableMap(game.getEventMapInternal());
     }
-
- 
-
 }
