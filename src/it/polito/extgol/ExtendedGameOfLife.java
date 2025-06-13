@@ -268,12 +268,13 @@ public class ExtendedGameOfLife {
 
 private final BoardRepository boardRepository = new BoardRepository();
 private final GameRepository gameRepository = new GameRepository();
-public int addBoard(int width, int height, Long gameId) throws BoardExistsException {
+//cambiato la persistenza della board cancellando i vari tentativi presenti prima
+public Long addBoard(int width, int height, Long gameId) throws BoardExistsException {
     // Verifica che il gioco esista
     Game game = gameRepository.load(gameId).orElseThrow(()->
-        new IllegalArgumentException("Game with ID " + gameId + " not found"));
+        new IllegalArgumentException("Game with ID " + gameId + " not found "));
     if (game == null) {
-        throw new IllegalArgumentException("Game with ID " + gameId + " not found");
+        throw new IllegalArgumentException("Game with ID " + gameId + " not found ");
     }
     // Verifica che il gioco non abbia già una board
     if (game.getBoard() != null) {
@@ -291,6 +292,6 @@ public int addBoard(int width, int height, Long gameId) throws BoardExistsExcept
     
     // Aggiorna il gioco con la board associata
     gameRepository.update(game);
-    return board.getId();
+    return Long.valueOf(board.getId());
 }
 }
