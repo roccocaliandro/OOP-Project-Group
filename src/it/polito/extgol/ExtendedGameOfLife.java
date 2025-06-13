@@ -254,136 +254,44 @@ public class ExtendedGameOfLife {
     cellRepository.create(cell);                      // save it to db
   }
 
-  
+  /**
+ * Aggiunge una nuova Board al sistema con le dimensioni specificate.
+ * La board viene inizializzata completamente con tutte le Tiles e Cells,
+ * e persistita nel database tramite JPA.
+ *
+ * @param width  larghezza della board (numero di colonne)
+ * @param height altezza della board (numero di righe)
+ * @param gameId ID del gioco a cui associare la board
+ * @return l'ID della board creata e persistita
+ * @throws BoardExistsException se il gioco ha già una board associata
+ */
 
-
-
-       /*  public void addBoard(Integer gameId, Integer width, Integer height) throws BoardExistsException {
-        // Validazione parametri
-        Objects.requireNonNull(gameId, "Game ID cannot be null");
-        Objects.requireNonNull(width, "Width cannot be null");
-        Objects.requireNonNull(height, "Height cannot be null");
-        
-        if (width <= 0 || height <= 0) {
-            throw new IllegalArgumentException("Board dimensions must be positive");
-        }
-        
-        // Verifica che il gioco esista
-        Game game = gameRepository.load(gameId);
-        if (game == null) {
-            throw new IllegalArgumentException("Game with ID " + gameId + " does not exist");
-        }
-        
-        // Verifica che il gioco non abbia già una board
-        if (boardRepository.existsByGameId(gameId)) {
-            throw new BoardExistsException("Game with ID " + gameId + " already has a board");
-        }
-        
-        // Crea la board estesa con le impostazioni predefinite
-        Board board = Board.createExtended(width, height, game);
-        
-        // Associa la board al gioco
-        game.setBoard(board);
-        
-        // Persiste la board (che automaticamente persisterà tiles e cells per cascade)
-        boardRepository.create(board);
-        
-        // Aggiorna il gioco con la nuova board
-        gameRepository.update(game);
+private final BoardRepository boardRepository = new BoardRepository();
+private final GameRepository gameRepository = new GameRepository();
+//cambiato la persistenza della board cancellando i vari tentativi presenti prima
+public Long addBoard(int width, int height, Long gameId) throws BoardExistsException {
+    // Verifica che il gioco esista
+    Game game = gameRepository.load(gameId).orElseThrow(()->
+        new IllegalArgumentException("Game with ID " + gameId + " not found "));
+    if (game == null) {
+        throw new IllegalArgumentException("Game with ID " + gameId + " not found ");
     }
-    */
-    /**
-     * Adds a board to a game with initial alive cells at specified coordinates.
-     * 
-     * @param gameId the ID of the game
-     * @param width the width of the board
-     * @param height the height of the board
-     * @param initialAliveCells list of coordinates where cells should be initially alive
-     * @throws BoardExistsException if the game already has a board
-     */
-    /*public void addBoard(Integer gameId, Integer width, Integer height, List<Coord> initialAliveCells) 
-            throws BoardExistsException {
-        Objects.requireNonNull(initialAliveCells, "Initial alive cells list cannot be null");
-        
-        // Prima crea la board base
-        addBoard(gameId, width, height);
-        
-        // Poi imposta le celle vive iniziali
-        Game game = gameRepository.load(gameId);
-        Board board = game.getBoard();
-        
-        for (Coord coord : initialAliveCells) {
-            if (coord.getX() >= 0 && coord.getX() < width && 
-                coord.getY() >= 0 && coord.getY() < height) {
-                
-                Tile tile = board.getTile(coord);
-                if (tile != null && tile.getCell() != null) {
-                    tile.getCell().setAlive(true);
-                }
-            }
-        }
-        
-        // Aggiorna la board nel database
-        boardRepository.update(board);
-    }*/
+    // Verifica che il gioco non abbia già una board
+    if (game.getBoard() != null) {
+        throw new BoardExistsException();
+    }
     
-    /**
-     * Adds a board with initial cells of specific types.
-     * 
-     * @param gameId the ID of the game
-     * @param width the width of the board
-     * @param height the height of the board
-     * @param cellTypesMap map from coordinates to cell types for initial setup
-     * @throws BoardExistsException if the game already has a board
-     */
-    /*public void addBoard(Integer gameId, Integer width, Integer height, Map<Coord, CellType> cellTypesMap) 
-            throws BoardExistsException {
-        Objects.requireNonNull(cellTypesMap, "Cell types map cannot be null");
-        
-        // Validazione parametri base
-        Objects.requireNonNull(gameId, "Game ID cannot be null");
-        Objects.requireNonNull(width, "Width cannot be null");
-        Objects.requireNonNull(height, "Height cannot be null");
-        
-        if (width <= 0 || height <= 0) {
-            throw new IllegalArgumentException("Board dimensions must be positive");
-        }
-        
-        // Verifica che il gioco esista
-        Game game = gameRepository.load(gameId);
-        if (game == null) {
-            throw new IllegalArgumentException("Game with ID " + gameId + " does not exist");
-        }
-        
-        // Verifica che il gioco non abbia già una board
-        if (boardRepository.existsByGameId(gameId)) {
-            throw new BoardExistsException("Game with ID " + gameId + " already has a board");
-        }
-        
-        // Crea la board estesa
-        Board board = Board.createExtended(width, height, game);
-        
-        // Imposta i tipi di celle specificate
-        for (Map.Entry<Coord, CellType> entry : cellTypesMap.entrySet()) {
-            Coord coord = entry.getKey();
-            CellType type = entry.getValue();
-            
-            if (coord.getX() >= 0 && coord.getX() < width && 
-                coord.getY() >= 0 && coord.getY() < height) {
-                
-                Tile tile = board.getTile(coord);
-                if (tile != null && tile.getCell() != null) {
-                    tile.getCell().setType(type);
-                    tile.getCell().setAlive(true);
-                }
-            }
-        }
-        
-        // Associa la board al gioco
-        game.setBoard(board);
-        
-        // Persiste tutto
-        boardRepository.create(board);
-        gameRepository.update(game);
-    }*/
+    // Crea la nuova board utilizzando il factory method per la versione estesa
+    Board board = Board.createExtended(width, height, game);
+    
+    // Associa la board al gioco
+    game.setBoard(board);
+    
+    // Persiste la board (che in cascata persisterà anche tiles e cells)
+    boardRepository.create(board);
+    
+    // Aggiorna il gioco con la board associata
+    gameRepository.update(game);
+    return Long.valueOf(board.getId());
+}
 }
