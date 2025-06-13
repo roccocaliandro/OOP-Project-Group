@@ -314,19 +314,19 @@ public class Board {
      * @return the Cell with maximum lifePoints, or null if no cells are alive
      */
     public Cell getHighestEnergyCell(Generation gen) {
-        return gen.getAliveCells().stream().max((c1,c2)->{
-            int energyCompare= Integer.compare(c1.getLifePoints(), c2.getLifePoints());
-            if(energyCompare!=0){
-                return energyCompare;
-            }
-            int yCompare=Integer.compare(c1.getY(), c2.getY());
-            if(yCompare!=0){
-                return yCompare;
-            }
-            return Integer.compare(c1.getX(), c2.getX());
-            
-        }).orElse(null);
-    }
+    return gen.getAliveCells().stream().max((c1, c2) -> {
+        int energyCompare = Integer.compare(c1.getLifePoints(), c2.getLifePoints());
+        if (energyCompare != 0) {
+            return energyCompare;
+        }
+        int yCompare = Integer.compare(c1.getCoordinates().getY(), c2.getCoordinates().getY());
+        if (yCompare != 0) {
+            return -yCompare; 
+        }
+        int xCompare = Integer.compare(c1.getCoordinates().getX(), c2.getCoordinates().getX());
+        return -xCompare; 
+    }).orElse(null);
+}
 
     /**
      * Groups all alive cells in the generation by their current lifePoints.
